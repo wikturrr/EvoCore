@@ -1,0 +1,3 @@
+/home/wiktor/EvoCore/build/CMakeFiles/EvoCore.dir
+/home/wiktor/EvoCore/build/CMakeFiles/edit_cache.dir
+/home/wiktor/EvoCore/build/CMakeFiles/rebuild_cache.dir
