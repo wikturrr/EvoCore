@@ -1,14 +1,20 @@
 #include "Simulation.h"
+#include "Test.h"
 
-Simulation::Simulation() = default;
+Simulation::Simulation() : _world(WINDOW_WIDTH, WINDOW_HEIGHT){}
 Simulation::~Simulation() = default;
 
 
 void Simulation::run(){
     //// Create the main window
-    sf::RenderWindow window(sf::VideoMode(WINDOW_HEIGHT,WINDOW_WIDTH), "SFML window");
+    sf::RenderWindow window(sf::VideoMode(WINDOW_WIDTH,WINDOW_HEIGHT), "SFML window");
 
+    //test 22.07.2026 19:45
+    auto t1 = std::make_unique<Test>(tp::Vector2D(600,600), 5);
+    _world.add(std::move(t1));
     
+
+
     // Lock FPS limit to 60
     window.setFramerateLimit(60);
 
@@ -16,11 +22,16 @@ void Simulation::run(){
     while(window.isOpen()){
         //  Process events
         sf::Event event;
+        float deltaTime = clock.restart().asSeconds();
         while(window.pollEvent(event)){
             //Close window: X button
             if(event.type == sf::Event::Closed){
                 window.close();
             }
         }
+        window.clear({173, 81, 59});
+        _world.update(deltaTime);
+        _world.draw(window);
+        window.display();
     }
 }

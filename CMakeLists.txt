@@ -13,6 +13,7 @@ add_executable(EvoCore
     src/Simulation.cpp
     src/World.cpp
     src/WorldObject.cpp
+    src/Test.cpp
 )
 
 target_include_directories(EvoCore PRIVATE include)

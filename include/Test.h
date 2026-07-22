@@ -2,13 +2,17 @@
 #include "WorldObject.h"
 #include<iostream>
 
+namespace sf{
+    class RenderWindow;
+}
+
 class Test : public WorldObject{
 private:
 public:
-    void update(float deltaTime) override{
-        std::cout<<"Test update";
-    }
-    void draw(sf::RenderWindow& window) override{
-        std::cout<<"Test draw";
-    }
+    Test(tp::Vector2D position, float sight);
+
+    void update(float deltaTime) override;
+    void draw(sf::RenderWindow& window) override;
+
+    
 };

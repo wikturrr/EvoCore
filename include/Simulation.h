@@ -4,9 +4,10 @@
 
 class Simulation{
 private:
-    const float WINDOW_HEIGHT = 1280;
-    const float WINDOW_WIDTH = 720;
+    const float WINDOW_WIDTH = 1280;
+    const float WINDOW_HEIGHT = 720;
     World _world;
+    sf::Clock clock;
 
 public:
     void run();

@@ -1,12 +1,28 @@
 #include "World.h"
 #include "WorldObject.h"
+#include<iostream>
 
 World::World() =default;
+World::World(float width, float height) : w_width(width), w_height(height){}
 World::~World() =default;
 
 void World::update(float deltaTime){
     for(auto& a : _obj){
         a->update(deltaTime);
+        
+        if (a->get_position_x() - a->get_radius() < 0) {
+            a->set_position_x(w_width - a->get_radius());
+        } 
+        else if (a->get_position_x() + a->get_radius() > w_width) {
+            a->set_position_x(a->get_radius());
+        }
+
+        if (a->get_position_y() - a->get_radius() < 0) {
+            a->set_position_y(w_height - a->get_radius());
+        } 
+        else if (a->get_position_y() + a->get_radius() > w_height) {
+            a->set_position_y(a->get_radius());
+        }
     }
 }
 
