@@ -11,6 +11,8 @@ find_package(SFML 2.5 REQUIRED COMPONENTS graphics window system)
 add_executable(EvoCore
     src/main.cpp
     src/Simulation.cpp
+    src/World.cpp
+    src/WorldObject.cpp
 )
 
 target_include_directories(EvoCore PRIVATE include)
