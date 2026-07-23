@@ -10,16 +10,21 @@ void World::update(float deltaTime){
     for(auto& a : _obj){
         a->update(deltaTime);
         
+        //Sprawdzanie lewej granicy
         if (a->get_position_x() - a->get_radius() < 0) {
             a->set_position_x(w_width - a->get_radius());
-        } 
+        }
+        //Sprawdzanie prawej granicy
         else if (a->get_position_x() + a->get_radius() > w_width) {
             a->set_position_x(a->get_radius());
         }
 
+        //Sprawdzanie górnej granicy
         if (a->get_position_y() - a->get_radius() < 0) {
             a->set_position_y(w_height - a->get_radius());
-        } 
+        }
+
+        //Sprawdzanie dolnej granicy
         else if (a->get_position_y() + a->get_radius() > w_height) {
             a->set_position_y(a->get_radius());
         }

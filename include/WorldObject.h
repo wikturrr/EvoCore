@@ -10,6 +10,7 @@ protected:
     tp::Vector2D _pos;
     float _radius = 5.; //wielkosc elementu 
     float _sight;
+
 public:
     WorldObject(tp::Vector2D position, float sight);
     virtual ~WorldObject();
