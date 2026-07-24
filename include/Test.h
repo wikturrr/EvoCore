@@ -8,13 +8,19 @@ namespace sf{
 
 class Test : public WorldObject{
 private:
-    float _speed = 0;
-    float _angle =0;
+    float _sight;
+    float _speed = 200;
+    float _reversingTimer = 0.;
+    bool colision = false;
+    
 public:
-    Test(tp::Vector2D position, float sight);
-
+    Test(tp::Vector2D position, float angle);
+    
+    void collisionDetected() override;
     void update(float deltaTime) override;
     void draw(sf::RenderWindow& window) override;
     void turn(float angle);
     void move(float speed, float deltaTime);
+
+    bool colisionStatus() const override { return colision; }
 };

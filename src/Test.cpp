@@ -2,16 +2,30 @@
 #include <SFML/Graphics.hpp>
 #include<math.h>
 
-Test::Test(tp::Vector2D position, float sight) : WorldObject(position, sight){}
+Test::Test(tp::Vector2D position, float angle) : WorldObject(position, angle){}
 
 void Test::update(float deltaTime){
-    move(200,deltaTime);
+    float currentSpeed = _speed;
+    if (_reversingTimer > 0.0f) {
+        currentSpeed = -_speed * 0.5f; 
+        _reversingTimer -= deltaTime;
+        std::cout<<"Trwa cofanie po kolizji\n";
+    }else if(colision) {
+        colision=false;
+    }else{
+        //miejsce na ML
+    }
+    move(currentSpeed,deltaTime);
     turn(0);
     
     // _pos.x+= deltaTime*100;
     // _pos.y+= deltaTime*100;
 
+    std::cout<<colision<<std::endl;
     //std::cout<<"X: "<<get_position_x()<<" Y: "<<get_position_y()<<std::endl;
+    // std::cout<<"Speed: "<<_speed<<std::endl;
+    // std::cout<<"currentSpeed: "<<currentSpeed<<std::endl;
+    //std::cout<<"_reversingTimer: "<<_reversingTimer<<std::endl;
 }
 
 void Test::draw(sf::RenderWindow& window) {
@@ -22,10 +36,18 @@ void Test::draw(sf::RenderWindow& window) {
 }
 
 void Test::turn(float angle){
+    //std::cout<<_angle<<std::endl;
     _angle += angle;
 }
 
 void Test::move(float speed, float deltaTime){
-    _pos.x += cos(_angle) * speed * deltaTime;
-    _pos.y += sin(_angle) * speed * deltaTime;
+    _speed = speed;
+    _pos.x += cos(_angle) * _speed * deltaTime;
+    _pos.y += sin(_angle) * _speed * deltaTime;
+}
+
+void Test::collisionDetected(){
+    colision = true;
+    _reversingTimer = 5;
+    //_angle = 3.14;
 }

@@ -10,8 +10,12 @@ void Simulation::run(){
     sf::RenderWindow window(sf::VideoMode(WINDOW_WIDTH,WINDOW_HEIGHT), "SFML window");
 
     //test 22.07.2026 19:45
-    auto t1 = std::make_unique<Test>(tp::Vector2D(600,600), 5);
+    auto t1 = std::make_unique<Test>(tp::Vector2D(600,600), 3.14);
+    auto t2 = std::make_unique<Test>(tp::Vector2D(600,600), 0);
+    auto t3 = std::make_unique<Test>(tp::Vector2D(600,600), 1.57);
     _world.add(std::move(t1));
+    _world.add(std::move(t2));
+    _world.add(std::move(t3));
     
 
 

@@ -28,6 +28,20 @@ void World::update(float deltaTime){
         else if (a->get_position_y() + a->get_radius() > w_height) {
             a->set_position_y(a->get_radius());
         }
+        for(size_t i = 0; i<_obj.size(); i++){
+            for(size_t j = i+1; j<_obj.size(); j++){
+                auto& b = _obj[j];
+                if(a != b && !a->colisionStatus() && !b->colisionStatus()){
+                    //Zdeżenia się ze sobą obiektów
+                    if(a->getVector().distance(b->getVector()) <= a->get_radius() + b->get_radius() + 1){
+                        a->collisionDetected();
+                        b->collisionDetected();
+                    }
+                }else{
+                    continue;
+                }
+            }
+        }
     }
 }
 

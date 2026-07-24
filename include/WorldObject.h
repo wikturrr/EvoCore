@@ -9,13 +9,14 @@ class WorldObject{
 protected:
     tp::Vector2D _pos;
     float _radius = 5.; //wielkosc elementu 
-    float _sight;
+    float _angle =0;
 
 public:
-    WorldObject(tp::Vector2D position, float sight);
+    WorldObject(tp::Vector2D position, float angle);
     virtual ~WorldObject();
     virtual void update(float deltaTime) = 0;
     virtual void draw(sf::RenderWindow& window) = 0;
+    virtual void collisionDetected() = 0;
 
     float get_position_x(){ return _pos.x; }
     float get_position_y(){ return _pos.y; }
@@ -23,4 +24,9 @@ public:
 
     void set_position_x(float a) { _pos.x = a; }
     void set_position_y(float a) { _pos.y = a; }
+
+    virtual bool colisionStatus() const =0;
+
+
+    tp::Vector2D& getVector() {return _pos; }
 };
