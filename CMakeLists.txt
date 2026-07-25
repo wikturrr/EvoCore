@@ -14,6 +14,7 @@ add_executable(EvoCore
     src/World.cpp
     src/WorldObject.cpp
     src/Test.cpp
+    src/Herbivore.cpp
 )
 
 target_include_directories(EvoCore PRIVATE include)

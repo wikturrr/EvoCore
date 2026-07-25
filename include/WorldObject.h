@@ -27,6 +27,7 @@ public:
 
     virtual bool colisionStatus() const =0;
 
+    virtual char getClass() const = 0;
 
     tp::Vector2D& getVector() {return _pos; }
 };

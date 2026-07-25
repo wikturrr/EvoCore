@@ -10,6 +10,7 @@ class Test : public WorldObject{
 private:
     float _sight;
     float _speed = 200;
+    float _maxSpeed = 200.;
     float _reversingTimer = 0.;
     bool colision = false;
     
