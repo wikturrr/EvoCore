@@ -1,0 +1,49 @@
+#include"Predator.h"
+#include <SFML/Graphics.hpp>
+#include<math.h>
+
+Predator::Predator(tp::Vector2D position, float angle) : WorldObject(position, angle){}
+
+void Predator::update(float deltaTime){
+    float currentSpeed = _maxSpeed;
+    if (_reversingTimer > 0.0f) {
+        currentSpeed = -_maxSpeed * 0.5f; 
+        _reversingTimer -= deltaTime;
+    }else if(colision) {
+        colision=false;
+        turn(0.785);
+    }else{
+        //miejsce na ML
+    }
+    move(currentSpeed,deltaTime);
+    turn(0);
+}
+
+void Predator::draw(sf::RenderWindow& window) {
+    sf::CircleShape body(_radius);
+    body.setFillColor({237, 21, 21});
+    body.setOrigin(_radius, _radius);
+    body.setPosition(_pos.x, _pos.y);
+    window.draw(body);    
+}
+
+void Predator::turn(float angle){
+    _angle += angle;
+}
+
+void Predator::move(float speed, float deltaTime){
+    _speed = speed;
+    _pos.x += cos(_angle) * _speed * deltaTime;
+    _pos.y += sin(_angle) * _speed * deltaTime;
+}
+
+void Predator::collisionWithTheSameClass(){
+    colision = true;
+    _reversingTimer = 0.3;
+}
+
+void Predator::kill(){
+    _alive = false;
+}
+
+

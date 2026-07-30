@@ -37,7 +37,11 @@ void Herbivore::move(float speed, float deltaTime){
     _pos.y += sin(_angle) * _speed * deltaTime;
 }
 
-void Herbivore::collisionDetected(){
+void Herbivore::collisionWithTheSameClass(){
     colision = true;
     _reversingTimer = 0.3;
+}
+
+void Herbivore::kill(){
+    _alive = false;
 }

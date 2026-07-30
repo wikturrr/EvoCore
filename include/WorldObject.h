@@ -10,22 +10,31 @@ protected:
     tp::Vector2D _pos;
     float _radius = 5.; //wielkosc elementu 
     float _angle =0;
+    float _respawnTime = 0.;
 
 public:
     WorldObject(tp::Vector2D position, float angle);
     virtual ~WorldObject();
     virtual void update(float deltaTime) = 0;
     virtual void draw(sf::RenderWindow& window) = 0;
-    virtual void collisionDetected() = 0;
+    virtual void collisionWithTheSameClass() = 0;
+    virtual void kill() = 0;
+
+    void respawn(float x, float y) {
+        set_position_x(x);
+        set_position_y(y);
+        _respawnTime = 5.;
+    }
 
     float get_position_x(){ return _pos.x; }
     float get_position_y(){ return _pos.y; }
     float get_radius(){ return _radius; }
+    virtual bool isAlive() = 0;
 
     void set_position_x(float a) { _pos.x = a; }
     void set_position_y(float a) { _pos.y = a; }
 
-    virtual bool colisionStatus() const =0;
+    virtual bool colisionStatus() const = 0;
 
     virtual char getClass() const = 0;
 

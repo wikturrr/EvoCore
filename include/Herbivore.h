@@ -12,19 +12,22 @@ private:
     float _maxSpeed = 200.;
     float _reversingTimer = 0.;
     bool colision = false;
+    bool _alive = true;
     
-    char _info = 'P';
+    char _info = 'H';
 public:
     Herbivore(tp::Vector2D position, float angle);
     
-    void collisionDetected() override;
+    void collisionWithTheSameClass() override;
     void update(float deltaTime) override;
     void draw(sf::RenderWindow& window) override;
     void turn(float angle);
     void move(float speed, float deltaTime);
+    void kill() override; 
 
     bool colisionStatus() const override { return colision; }
 
-    char getClass() const { return _info;}
+    char getClass() const override { return _info;}
+    bool isAlive() override { return _alive; }
 
 };

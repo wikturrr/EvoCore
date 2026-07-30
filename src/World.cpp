@@ -1,9 +1,18 @@
 #include "World.h"
 #include "WorldObject.h"
 #include<iostream>
+#include<algorithm>
+#include "Herbivore.h"
+#include "Predator.h"
+#include "Food.h"
 
 World::World() =default;
-World::World(float width, float height) : w_width(width), w_height(height){}
+World::World(float width, float height) : w_width(width), w_height(height),
+    _gen(std::random_device{}()), 
+    _distX(0.0f, w_width), 
+    _distY(0.0f, w_height), 
+    _angle(0.0f, 6.28318f){}
+
 World::~World() =default;
 
 void World::update(float deltaTime){
@@ -28,15 +37,41 @@ void World::update(float deltaTime){
         else if (a->get_position_y() + a->get_radius() > w_height) {
             a->set_position_y(a->get_radius());
         }
-        
+
         for(size_t i = 0; i<_obj.size(); i++){
             for(size_t j = i+1; j<_obj.size(); j++){
                 auto& b = _obj[j];
                 if(a != b && !a->colisionStatus() && !b->colisionStatus()){
                     //Zdeżenia się ze sobą obiektów
                     if(a->getVector().distance(b->getVector()) <= a->get_radius() + b->get_radius() + 1){
-                        a->collisionDetected();
-                        b->collisionDetected();
+                        
+                        //Zderzenia się ze sobą tych samych obiektów
+                        if(a->getClass() == b->getClass()){
+                            a->collisionWithTheSameClass();
+                            b->collisionWithTheSameClass();
+                        }
+
+                        //Zderzenia się ze sobą drapieżnik i roślinożerca
+                        if((a->getClass() == 'P' && b->getClass() == 'H') || (a->getClass() == 'H' && b->getClass() == 'P')){
+                            if(a->getClass() == 'H'){
+                                a->kill();
+                                b->collisionWithTheSameClass();
+                            }else{
+                                b->kill();
+                                a->collisionWithTheSameClass();
+                            }
+                        }
+                        
+                        //Zderzenia roślinożerca i jedzenie
+                        if((a->getClass() == 'H' && b->getClass() == 'F') || (a->getClass() == 'F' && b->getClass() == 'H')){
+                            if(a->getClass() == 'H'){
+                                a->collisionWithTheSameClass();
+                                b->respawn(_distX(_gen), _distY(_gen));
+                            }else{
+                                b->collisionWithTheSameClass();
+                                a->respawn(_distX(_gen), _distY(_gen));
+                            }
+                        }
                     }
                 }else{
                     continue;
@@ -44,6 +79,12 @@ void World::update(float deltaTime){
             }
         }
     }
+
+    _obj.erase(std::remove_if(_obj.begin(), _obj.end(),
+        [](const std::unique_ptr<WorldObject>& ptr){
+            return !ptr->isAlive();
+        }), _obj.end());
+
 }
 
 void World::draw(sf::RenderWindow& window){
@@ -56,3 +97,28 @@ void World::add(std::unique_ptr<WorldObject> obj){
     _obj.push_back(std::move(obj));
 }
 
+void World::spawnElements(size_t herb_num, size_t pred_num, size_t food_num){
+    for(size_t i = 0; i<herb_num; i++){
+        float x = _distX(_gen);
+        float y = _distY(_gen);
+        float a = _angle(_gen);
+        
+        add(std::make_unique<Herbivore>(tp::Vector2D(x,y), a));
+    }
+
+    for(size_t i = 0; i<pred_num; i++){
+        float x = _distX(_gen);
+        float y = _distY(_gen);
+        float a = _angle(_gen);
+        
+        add(std::make_unique<Predator>(tp::Vector2D(x,y), a));
+    }
+
+    for(size_t i = 0; i<food_num; i++){
+        float x = _distX(_gen);
+        float y = _distY(_gen);
+        float a = _angle(_gen);
+        
+        add(std::make_unique<Food>(tp::Vector2D(x,y), a));
+    }
+}
