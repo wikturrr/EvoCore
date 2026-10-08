@@ -11,6 +11,7 @@ private:
     float _speed = 200;
     float _maxSpeed = 200.;
     float _reversingTimer = 0.;
+    float starvation = 9.f;
     bool colision = false;
     bool _alive = true;
     
@@ -19,6 +20,7 @@ public:
     Predator(tp::Vector2D position, float angle);
     
     void collisionWithTheSameClass() override;
+    void consume() override;
     void update(float deltaTime) override;
     void draw(sf::RenderWindow& window) override;
     void turn(float angle);

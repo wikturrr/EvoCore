@@ -22,6 +22,10 @@ void Food::collisionWithTheSameClass(){
     colision = true;
 }
 
+void Food::consume(){
+    colision = true;
+}
+
 void Food::kill(){
     _alive = false;
 }

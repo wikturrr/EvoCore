@@ -17,6 +17,10 @@ void Herbivore::update(float deltaTime){
     }
     move(currentSpeed,deltaTime);
     turn(0);
+    starvation -= 0.01f;
+    if(starvation<0){
+        kill();
+    }
 }
 
 void Herbivore::draw(sf::RenderWindow& window) {
@@ -40,6 +44,12 @@ void Herbivore::move(float speed, float deltaTime){
 void Herbivore::collisionWithTheSameClass(){
     colision = true;
     _reversingTimer = 0.3;
+}
+
+void Herbivore::consume(){
+    colision = true;
+    _reversingTimer = 0.3;
+    starvation += 3.f;
 }
 
 void Herbivore::kill(){

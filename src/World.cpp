@@ -55,20 +55,20 @@ void World::update(float deltaTime){
                         if((a->getClass() == 'P' && b->getClass() == 'H') || (a->getClass() == 'H' && b->getClass() == 'P')){
                             if(a->getClass() == 'H'){
                                 a->kill();
-                                b->collisionWithTheSameClass();
+                                b->consume();
                             }else{
                                 b->kill();
-                                a->collisionWithTheSameClass();
+                                a->consume();
                             }
                         }
                         
                         //Zderzenia roślinożerca i jedzenie
                         if((a->getClass() == 'H' && b->getClass() == 'F') || (a->getClass() == 'F' && b->getClass() == 'H')){
                             if(a->getClass() == 'H'){
-                                a->collisionWithTheSameClass();
+                                a->consume();
                                 b->respawn(_distX(_gen), _distY(_gen));
                             }else{
-                                b->collisionWithTheSameClass();
+                                b->consume();
                                 a->respawn(_distX(_gen), _distY(_gen));
                             }
                         }

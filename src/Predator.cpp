@@ -17,6 +17,10 @@ void Predator::update(float deltaTime){
     }
     move(currentSpeed,deltaTime);
     turn(0);
+    starvation -= 0.01f;
+    if(starvation<0){
+        kill();
+    }
 }
 
 void Predator::draw(sf::RenderWindow& window) {
@@ -40,6 +44,12 @@ void Predator::move(float speed, float deltaTime){
 void Predator::collisionWithTheSameClass(){
     colision = true;
     _reversingTimer = 0.3;
+}
+
+void Predator::consume(){
+    colision = true;
+    _reversingTimer = 0.3;
+    starvation += 3.f;
 }
 
 void Predator::kill(){

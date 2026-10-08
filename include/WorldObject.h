@@ -18,6 +18,7 @@ public:
     virtual void update(float deltaTime) = 0;
     virtual void draw(sf::RenderWindow& window) = 0;
     virtual void collisionWithTheSameClass() = 0;
+    virtual void consume() = 0;
     virtual void kill() = 0;
 
     void respawn(float x, float y) {

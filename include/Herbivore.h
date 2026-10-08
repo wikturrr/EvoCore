@@ -11,6 +11,7 @@ private:
     float _speed = 200;
     float _maxSpeed = 200.;
     float _reversingTimer = 0.;
+    float starvation = 9.f;
     bool colision = false;
     bool _alive = true;
     
@@ -24,6 +25,7 @@ public:
     void turn(float angle);
     void move(float speed, float deltaTime);
     void kill() override; 
+    void consume() override;
 
     bool colisionStatus() const override { return colision; }
 
