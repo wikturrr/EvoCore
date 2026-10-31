@@ -29,3 +29,5 @@ void Food::consume(){
 void Food::kill(){
     _alive = false;
 }
+
+float Food::getHunger() { return 0.f; }

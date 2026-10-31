@@ -49,6 +49,9 @@ void World::update(float deltaTime){
                         if(a->getClass() == b->getClass()){
                             a->collisionWithTheSameClass();
                             b->collisionWithTheSameClass();
+                            if(a->getHunger() > 4.5f && b->getHunger() > 4.5f){
+                                createNewObject(a->getClass(), *a);
+                            }
                         }
 
                         //Zderzenia się ze sobą drapieżnik i roślinożerca
@@ -79,6 +82,12 @@ void World::update(float deltaTime){
             }
         }
     }
+
+
+    for (auto& newObj : _toAdd) {
+        _obj.push_back(std::move(newObj));
+    }
+    _toAdd.clear();
 
     _obj.erase(std::remove_if(_obj.begin(), _obj.end(),
         [](const std::unique_ptr<WorldObject>& ptr){
@@ -120,5 +129,20 @@ void World::spawnElements(size_t herb_num, size_t pred_num, size_t food_num){
         float a = _angle(_gen);
         
         add(std::make_unique<Food>(tp::Vector2D(x,y), a));
+    }
+}
+
+void World::createNewObject(char type, WorldObject& parent){
+
+    const tp::Vector2D position(parent.get_position_x(), parent.get_position_y());
+    switch (type) {
+        case 'H':
+            _toAdd.push_back(std::make_unique<Herbivore>(position, parent.get_radius()));
+            break;
+        case 'P':
+            _toAdd.push_back(std::make_unique<Predator>(position, parent.get_radius()));
+            break;
+        case 'F':
+            break;
     }
 }

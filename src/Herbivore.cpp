@@ -55,3 +55,5 @@ void Herbivore::consume(){
 void Herbivore::kill(){
     _alive = false;
 }
+
+float Herbivore::getHunger() { return starvation; }

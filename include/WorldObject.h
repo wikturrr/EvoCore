@@ -20,6 +20,7 @@ public:
     virtual void collisionWithTheSameClass() = 0;
     virtual void consume() = 0;
     virtual void kill() = 0;
+    virtual float getHunger() = 0;
 
     void respawn(float x, float y) {
         set_position_x(x);

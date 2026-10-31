@@ -13,6 +13,7 @@ class WorldObject;
 class World{
 private:
     std::vector<std::unique_ptr<WorldObject>> _obj;
+    std::vector<std::unique_ptr<WorldObject>> _toAdd;
     float w_width , w_height;
     std::mt19937 _gen;
     std::uniform_real_distribution<float> _distX;
@@ -26,4 +27,5 @@ public:
     void draw(sf::RenderWindow& window);
     void add(std::unique_ptr<WorldObject> obj);
     void spawnElements(size_t herbivore, size_t predator, size_t food);
- };
+    void createNewObject(char type, WorldObject& parent);
+};

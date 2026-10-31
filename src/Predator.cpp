@@ -17,8 +17,8 @@ void Predator::update(float deltaTime){
     }
     move(currentSpeed,deltaTime);
     turn(0);
-    starvation -= 0.01f;
-    if(starvation<0){
+    _starvation -= 0.01f;
+    if(_starvation<0){
         kill();
     }
 }
@@ -49,11 +49,11 @@ void Predator::collisionWithTheSameClass(){
 void Predator::consume(){
     colision = true;
     _reversingTimer = 0.3;
-    starvation += 3.f;
+    _starvation += 3.f;
 }
 
 void Predator::kill(){
     _alive = false;
 }
 
-
+float Predator::getHunger() { return _starvation; }

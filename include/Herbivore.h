@@ -26,6 +26,7 @@ public:
     void move(float speed, float deltaTime);
     void kill() override; 
     void consume() override;
+    float getHunger() override; 
 
     bool colisionStatus() const override { return colision; }
 
