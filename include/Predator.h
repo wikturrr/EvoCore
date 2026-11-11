@@ -4,6 +4,7 @@
 namespace sf{
     class RenderWindow;
 }
+class World;
 
 class Predator : public WorldObject{
 private:
@@ -21,7 +22,8 @@ public:
     
     void collisionWithTheSameClass() override;
     void consume() override;
-    void update(float deltaTime) override;
+    void update(float deltaTime, const World& world) override;   
+
     void draw(sf::RenderWindow& window) override;
     void turn(float angle);
     void move(float speed, float deltaTime);

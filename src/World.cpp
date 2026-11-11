@@ -17,7 +17,7 @@ World::~World() =default;
 
 void World::update(float deltaTime){
     for(auto& a : _obj){
-        a->update(deltaTime);
+        a->update(deltaTime, *this);
         
         //Sprawdzanie lewej granicy
         if (a->get_position_x() - a->get_radius() < 0) {

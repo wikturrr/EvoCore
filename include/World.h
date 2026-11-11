@@ -28,4 +28,5 @@ public:
     void add(std::unique_ptr<WorldObject> obj);
     void spawnElements(size_t herbivore, size_t predator, size_t food);
     void createNewObject(char type, WorldObject& parent);
+    const std::vector<std::unique_ptr<WorldObject>>& getObjects() const { return _obj; }
 };

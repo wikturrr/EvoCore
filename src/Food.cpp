@@ -4,7 +4,7 @@
 
 Food::Food(tp::Vector2D position, float angle) : WorldObject(position, angle){}
 
-void Food::update(float deltaTime){
+void Food::update(float deltaTime, const World& world){
      if (_respawnTime > 0.0f) {
         _respawnTime -= deltaTime;
     }
@@ -31,3 +31,5 @@ void Food::kill(){
 }
 
 float Food::getHunger() { return 0.f; }
+
+

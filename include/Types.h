@@ -46,3 +46,8 @@ namespace tp{
         }
     };
 }
+
+struct Senses {
+    float normalizedDist = 1.0f;  // [0..1] - 0: tuż obok, 1: na krawędzi lub brak
+    float normalizedAngle = 0.0f; // [-1..1] - -1: w lewo, 0: prosto, 1: w prawo
+};

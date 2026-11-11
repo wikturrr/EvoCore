@@ -5,6 +5,8 @@ namespace sf{
     class RenderWindow;
 }
 
+class World;
+
 class Food : public WorldObject{
 private:
     bool colision = false;
@@ -14,7 +16,7 @@ public:
     Food(tp::Vector2D position, float angle);
     
     void collisionWithTheSameClass() override;
-    void update(float deltaTime) override;
+    void update(float deltaTime, const World& world) override;   
     void draw(sf::RenderWindow& window) override;
     void kill() override ; 
     bool colisionStatus() const override { return colision; }

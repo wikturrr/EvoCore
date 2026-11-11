@@ -30,6 +30,7 @@ add_executable(EvoCore
     src/Herbivore.cpp
     src/Predator.cpp
     src/Food.cpp
+    src/NeuralNetwork.cpp
 )
 
 target_include_directories(EvoCore PRIVATE include)

@@ -4,7 +4,7 @@
 
 Predator::Predator(tp::Vector2D position, float angle) : WorldObject(position, angle){}
 
-void Predator::update(float deltaTime){
+void Predator::update(float deltaTime, const World& world){
     float currentSpeed = _maxSpeed;
     if (_reversingTimer > 0.0f) {
         currentSpeed = -_maxSpeed * 0.5f; 
