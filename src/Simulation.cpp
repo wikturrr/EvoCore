@@ -22,7 +22,7 @@ void Simulation::run(){
     // _world.add(std::move(t2));
     // _world.add(std::move(t3));
 
-    _world.spawnElements(0,10,0); //herb, pred, food
+    _world.spawnElements(30,8,40); //herb, pred, food
 
 
     // Lock FPS limit to 60

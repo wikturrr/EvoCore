@@ -5,6 +5,10 @@
 #include "Herbivore.h"
 #include "Predator.h"
 #include "Food.h"
+#include "NeuralNetwork.h"
+
+constexpr float MUTATION_RATE = 0.1f;
+constexpr float MUTATION_STRENGTH = 0.2f;
 
 World::World() =default;
 World::World(float width, float height) : w_width(width), w_height(height),
@@ -136,12 +140,23 @@ void World::createNewObject(char type, WorldObject& parent){
 
     const tp::Vector2D position(parent.get_position_x(), parent.get_position_y());
     switch (type) {
-        case 'H':
-            _toAdd.push_back(std::make_unique<Herbivore>(position, parent.get_radius()));
+        case 'H': {
+            auto child = std::make_unique<Herbivore>(position, parent.get_radius());
+            //dziecko dziedziczy mózg rodzica
+            NeuralNetwork brain = static_cast<Herbivore&>(parent).getBrain();
+            brain.mutate(MUTATION_RATE, MUTATION_STRENGTH);
+            child->setBrain(brain);
+            _toAdd.push_back(std::move(child));
             break;
-        case 'P':
-            _toAdd.push_back(std::make_unique<Predator>(position, parent.get_radius()));
+        }
+        case 'P': {
+            auto child = std::make_unique<Predator>(position, parent.get_radius());
+            NeuralNetwork brain = static_cast<Predator&>(parent).getBrain();
+            brain.mutate(MUTATION_RATE, MUTATION_STRENGTH);
+            child->setBrain(brain);
+            _toAdd.push_back(std::move(child));
             break;
+        }
         case 'F':
             break;
     }
