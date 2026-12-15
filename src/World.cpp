@@ -17,6 +17,9 @@ constexpr size_t MAX_PREDATORS = 150;
 // rodzic oddaje dziecku tyle zapasu głodu; dziecko startuje tylko z tym
 constexpr float REPRODUCTION_COST = 3.f;
 
+// ile zapasu daje drapieżnikowi zjedzenie roślinożercy (jak dotąd)
+constexpr float PREY_VALUE = 3.f;
+
 // ile najlepszych mózgów każdej klasy pamiętamy
 constexpr size_t BEST_BRAINS_KEPT = 10;
 
@@ -134,20 +137,20 @@ void World::handleCollisions(){
             if((a->getClass() == 'P' && b->getClass() == 'H') || (a->getClass() == 'H' && b->getClass() == 'P')){
                 if(a->getClass() == 'H'){
                     a->kill();
-                    b->consume();
+                    b->consume(PREY_VALUE);
                 }else{
                     b->kill();
-                    a->consume();
+                    a->consume(PREY_VALUE);
                 }
             }
 
             //Zderzenia roślinożerca i jedzenie
             if((a->getClass() == 'H' && b->getClass() == 'F') || (a->getClass() == 'F' && b->getClass() == 'H')){
                 if(a->getClass() == 'H'){
-                    a->consume();
+                    a->consume(_foodValue);
                     b->respawn(_distX(_gen), _distY(_gen));
                 }else{
-                    b->consume();
+                    b->consume(_foodValue);
                     a->respawn(_distX(_gen), _distY(_gen));
                 }
             }

@@ -54,10 +54,10 @@ void Predator::collisionWithTheSameClass(){
     _reversingTimer = 0.3;
 }
 
-void Predator::consume(){
+void Predator::consume(float energy){
     colision = true;
     _reversingTimer = 0.3;
-    _starvation += 3.f;
+    _starvation += energy;
 }
 
 void Predator::kill(){

@@ -7,10 +7,13 @@
 #define WINDOW_WIDTH 1280
 #define WINDOW_HEIGHT 720
 
+// plik z progresem nauki (w katalogu, z którego uruchamiany jest program)
 static const char* BRAINS_FILE = "brains.txt";
+// co ile sekund automatyczny zapis (na wypadek crasha)
 constexpr float AUTOSAVE_INTERVAL = 60.f;
 // stały krok symulacji: wynik nie zależy od FPS, a przyspieszenie to po prostu więcej kroków
 constexpr float SIM_DT = 1.f / 60.f;
+// w trybie treningu liczymy kroki przez tyle sekund na klatkę (reszta na GUI)
 constexpr float TRAINING_BUDGET = 0.012f;
 
 
@@ -69,6 +72,7 @@ void Simulation::drawGui(){
     if (ImGui::SliderInt("Ilosc jedzenia", &_foodCount, 0, 300)) {
         _world.setFoodCount(static_cast<size_t>(_foodCount));
     }
+    ImGui::SliderFloat("Wartosc jedzenia", &_world.foodValue(), 0.5f, 15.f, "+%.1f");
     ImGui::SliderFloat("Szansa mutacji", &_world.mutationRate(), 0.f, 1.f, "%.2f");
     ImGui::SliderFloat("Sila mutacji", &_world.mutationStrength(), 0.f, 1.f, "%.2f");
 

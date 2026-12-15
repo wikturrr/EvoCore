@@ -8,10 +8,10 @@ private:
     World _world;
     sf::Clock clock;
 
-    int _speed = 1;  
-    bool _trainingMode = false;
+    int _speed = 1;      
+    bool _trainingMode = false; 
     bool _paused = false;
-    int _foodCount = 40;
+    int _foodCount = 15;
     int _stepsLastFrame = 0;
     std::string _status;
 

@@ -55,10 +55,10 @@ void Herbivore::collisionWithTheSameClass(){
     _reversingTimer = 0.3;
 }
 
-void Herbivore::consume(){
+void Herbivore::consume(float energy){
     colision = true;
     _reversingTimer = 0.3;
-    starvation += 3.f;
+    starvation += energy;
 }
 
 void Herbivore::kill(){

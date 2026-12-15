@@ -35,7 +35,7 @@ public:
     void turn(float angle);
     void move(float speed, float deltaTime);
     void kill() override; 
-    void consume() override;
+    void consume(float energy) override;
     float getHunger() override; 
 
     bool colisionStatus() const override { return colision; }

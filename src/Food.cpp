@@ -19,10 +19,9 @@ void Food::draw(sf::RenderWindow& window) {
 }
 
 void Food::collisionWithTheSameClass(){
-    colision = true;
 }
 
-void Food::consume(){
+void Food::consume(float /*energy*/){
     colision = true;
 }
 

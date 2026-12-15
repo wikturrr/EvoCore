@@ -14,7 +14,6 @@ protected:
     float _angle =0;
     float _respawnTime = 0.;
 
-    // najbliższy żywy obiekt 
     Senses senseAll(const World& world, float sightRadius) const;
 
 public:
@@ -23,7 +22,7 @@ public:
     virtual void update(float deltaTime, const World& world) = 0;
     virtual void draw(sf::RenderWindow& window) = 0;
     virtual void collisionWithTheSameClass() = 0;
-    virtual void consume() = 0;
+    virtual void consume(float energy) = 0;
     virtual void kill() = 0;
     virtual float getHunger() = 0;
 

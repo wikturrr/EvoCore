@@ -48,6 +48,8 @@ private:
     // parametry ewolucji (zmieniane z GUI)
     float _mutationRate = 0.1f;
     float _mutationStrength = 0.2f;
+    // ile zapasu daje roślinożercy jedno jedzenie
+    float _foodValue = 5.f;
 
     float _simTime = 0.f;
     size_t _extinctionsHerbivore = 0;
@@ -107,6 +109,7 @@ public:
     size_t getFoodCount() const { return _foodCount; }
     float& mutationRate() { return _mutationRate; }
     float& mutationStrength() { return _mutationStrength; }
+    float& foodValue() { return _foodValue; }
 
     WorldStats getStats() const;
 

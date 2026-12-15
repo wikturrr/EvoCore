@@ -29,7 +29,7 @@ public:
     Predator(tp::Vector2D position, float angle);
     
     void collisionWithTheSameClass() override;
-    void consume() override;
+    void consume(float energy) override;
     void update(float deltaTime, const World& world) override;   
 
     void draw(sf::RenderWindow& window) override;
