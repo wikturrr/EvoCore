@@ -17,6 +17,17 @@ class WorldObject;
 struct BrainRecord {
     NeuralNetwork brain;
     float fitness;
+    int generation = 0;
+};
+
+// liczby do pokazania w GUI
+struct WorldStats {
+    size_t herbivores = 0, predators = 0, food = 0;
+    int maxGenHerbivore = 0, maxGenPredator = 0;          // najdalsze pokolenie wśród żywych
+    float bestLifeHerbivore = 0.f, bestLifePredator = 0.f; // rekord czasu życia (lista najlepszych)
+    float oldestHerbivore = 0.f, oldestPredator = 0.f;     // najdłużej żyjący teraz
+    size_t extinctionsHerbivore = 0, extinctionsPredator = 0;
+    float simTime = 0.f;                                   // czas symulacji w sekundach
 };
 
 class World{
@@ -32,6 +43,15 @@ private:
     // ile osobników było na starcie (tyle odtwarzamy, gdy klasa wymrze)
     size_t _startHerbivores = 0;
     size_t _startPredators = 0;
+    size_t _foodCount = 0;
+
+    // parametry ewolucji (zmieniane z GUI)
+    float _mutationRate = 0.1f;
+    float _mutationStrength = 0.2f;
+
+    float _simTime = 0.f;
+    size_t _extinctionsHerbivore = 0;
+    size_t _extinctionsPredator = 0;
 
     // aktualna liczebność (z nowo narodzonymi), pilnuje limitu populacji
     size_t _herbivoreCount = 0;
@@ -80,6 +100,15 @@ public:
 
     bool saveBrains(const std::string& path) const;
     bool loadBrains(const std::string& path);
+
+    void reset(bool keepBrains);
+
+    void setFoodCount(size_t count);
+    size_t getFoodCount() const { return _foodCount; }
+    float& mutationRate() { return _mutationRate; }
+    float& mutationStrength() { return _mutationStrength; }
+
+    WorldStats getStats() const;
 
     template<class F>
     void forEachNear(float x, float y, float r, F&& fn) const {

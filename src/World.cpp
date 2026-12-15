@@ -10,10 +10,6 @@
 #include "Food.h"
 #include "NeuralNetwork.h"
 
-// szansa na zmianę każdej wagi i jak mocno (odchylenie standardowe)
-constexpr float MUTATION_RATE = 0.1f;
-constexpr float MUTATION_STRENGTH = 0.2f;
-
 // limit populacji: powyżej nie rodzą się nowe osobniki (chroni przed eksplozją)
 constexpr size_t MAX_HERBIVORES = 400;
 constexpr size_t MAX_PREDATORS = 150;
@@ -38,6 +34,8 @@ World::World(float width, float height) : w_width(width), w_height(height),
 World::~World() =default;
 
 void World::update(float deltaTime){
+    _simTime += deltaTime;
+
     // siatka z pozycji z poprzedniej klatki - z niej korzystają zmysły
     rebuildGrid();
 
@@ -157,9 +155,9 @@ void World::handleCollisions(){
     }
 }
 
-static void keepBest(std::vector<BrainRecord>& best, const NeuralNetwork& brain, float fitness){
+static void keepBest(std::vector<BrainRecord>& best, const NeuralNetwork& brain, float fitness, int generation){
     if (best.size() >= BEST_BRAINS_KEPT && fitness <= best.back().fitness) return;
-    best.push_back({brain, fitness});
+    best.push_back({brain, fitness, generation});
     std::sort(best.begin(), best.end(),
         [](const BrainRecord& x, const BrainRecord& y){ return x.fitness > y.fitness; });
     if (best.size() > BEST_BRAINS_KEPT) best.resize(BEST_BRAINS_KEPT);
@@ -170,10 +168,10 @@ void World::recordDeadBrains(){
         if (obj->isAlive()) continue;
         if (obj->getClass() == 'H') {
             const auto& h = static_cast<const Herbivore&>(*obj);
-            keepBest(_bestHerbivores, h.getBrain(), h.getLifetime());
+            keepBest(_bestHerbivores, h.getBrain(), h.getLifetime(), h.getGeneration());
         } else if (obj->getClass() == 'P') {
             const auto& p = static_cast<const Predator&>(*obj);
-            keepBest(_bestPredators, p.getBrain(), p.getLifetime());
+            keepBest(_bestPredators, p.getBrain(), p.getLifetime(), p.getGeneration());
         }
     }
 }
@@ -181,11 +179,11 @@ void World::recordDeadBrains(){
 void World::repopulate(){
     countPopulation();
     if (_herbivoreCount == 0 && _startHerbivores > 0) {
-        std::cout << "Roslinozercy wymarli - odtwarzam z najlepszych mozgow\n";
+        _extinctionsHerbivore++;
         spawnFromBest('H', _startHerbivores);
     }
     if (_predatorCount == 0 && _startPredators > 0) {
-        std::cout << "Drapiezniki wymarly - odtwarzam z najlepszych mozgow\n";
+        _extinctionsPredator++;
         spawnFromBest('P', _startPredators);
     }
 }
@@ -197,20 +195,26 @@ void World::spawnFromBest(char type, size_t count){
         tp::Vector2D pos(_distX(_gen), _distY(_gen));
         float a = _angle(_gen);
 
+        // mózg jednego z najlepszych z mutacją; gdy brak zapisanych - losowy
         NeuralNetwork brain;
+        int generation = 0;
         if (!best.empty()) {
             std::uniform_int_distribution<size_t> pick(0, best.size() - 1);
-            brain = best[pick(_gen)].brain;
-            brain.mutate(MUTATION_RATE, MUTATION_STRENGTH);
+            const BrainRecord& parent = best[pick(_gen)];
+            brain = parent.brain;
+            brain.mutate(_mutationRate, _mutationStrength);
+            generation = parent.generation + 1;
         }
 
         if (type == 'H') {
             auto obj = std::make_unique<Herbivore>(pos, a);
             obj->setBrain(brain);
+            obj->setGeneration(generation);
             add(std::move(obj));
         } else {
             auto obj = std::make_unique<Predator>(pos, a);
             obj->setBrain(brain);
+            obj->setGeneration(generation);
             add(std::move(obj));
         }
     }
@@ -229,7 +233,9 @@ void World::add(std::unique_ptr<WorldObject> obj){
 void World::spawnElements(size_t herb_num, size_t pred_num, size_t food_num){
     _startHerbivores = herb_num;
     _startPredators = pred_num;
+    _foodCount = food_num;
 
+    // z wczytanych najlepszych mózgów, a gdy ich brak - losowe
     spawnFromBest('H', herb_num);
     spawnFromBest('P', pred_num);
 
@@ -252,10 +258,12 @@ void World::createNewObject(char type, WorldObject& parent){
             // dziecko dziedziczy mózg rodzica z drobną mutacją
             auto& p = static_cast<Herbivore&>(parent);
             NeuralNetwork brain = p.getBrain();
-            brain.mutate(MUTATION_RATE, MUTATION_STRENGTH);
+            brain.mutate(_mutationRate, _mutationStrength);
             child->setBrain(brain);
+            // koszt rozmnażania: zapas przechodzi z rodzica na dziecko
             p.setHunger(p.getHunger() - REPRODUCTION_COST);
             child->setHunger(REPRODUCTION_COST);
+            child->setGeneration(p.getGeneration() + 1);
             _toAdd.push_back(std::move(child));
             _herbivoreCount++;
             break;
@@ -265,10 +273,12 @@ void World::createNewObject(char type, WorldObject& parent){
             auto child = std::make_unique<Predator>(position, parent.get_radius());
             auto& p = static_cast<Predator&>(parent);
             NeuralNetwork brain = p.getBrain();
-            brain.mutate(MUTATION_RATE, MUTATION_STRENGTH);
+            brain.mutate(_mutationRate, _mutationStrength);
             child->setBrain(brain);
+            // koszt rozmnażania: zapas przechodzi z rodzica na dziecko
             p.setHunger(p.getHunger() - REPRODUCTION_COST);
             child->setHunger(REPRODUCTION_COST);
+            child->setGeneration(p.getGeneration() + 1);
             _toAdd.push_back(std::move(child));
             _predatorCount++;
             break;
@@ -278,36 +288,45 @@ void World::createNewObject(char type, WorldObject& parent){
     }
 }
 
+// Format pliku (tekst):
+//   EvoCore-brains 2
+//   H <liczba>
+//   <fitness> <pokolenie> <bias> <liczba_wag> <w1> ... <wn>
+//   (wersja 1 nie miała pola <pokolenie>)
+//   P <liczba>
+//   ...
 static void writeRecords(std::ostream& out, char cls, const std::vector<BrainRecord>& records){
     out << cls << ' ' << records.size() << '\n';
     for (const auto& r : records) {
         const auto& w = r.brain.getWeights();
-        out << r.fitness << ' ' << r.brain.getBias() << ' ' << w.size();
+        out << r.fitness << ' ' << r.generation << ' ' << r.brain.getBias() << ' ' << w.size();
         for (float x : w) out << ' ' << x;
         out << '\n';
     }
 }
 
 bool World::saveBrains(const std::string& path) const {
+    // zapisujemy najlepszych martwych oraz żyjących (ich dotychczasowy czas życia)
     std::vector<BrainRecord> herb = _bestHerbivores;
     std::vector<BrainRecord> pred = _bestPredators;
     for (const auto& obj : _obj) {
         if (!obj->isAlive()) continue;
         if (obj->getClass() == 'H') {
             const auto& h = static_cast<const Herbivore&>(*obj);
-            keepBest(herb, h.getBrain(), h.getLifetime());
+            keepBest(herb, h.getBrain(), h.getLifetime(), h.getGeneration());
         } else if (obj->getClass() == 'P') {
             const auto& p = static_cast<const Predator&>(*obj);
-            keepBest(pred, p.getBrain(), p.getLifetime());
+            keepBest(pred, p.getBrain(), p.getLifetime(), p.getGeneration());
         }
     }
 
+    // najpierw do pliku tymczasowego, żeby przerwany zapis nie zniszczył starego
     const std::string tmp = path + ".tmp";
     {
         std::ofstream out(tmp);
         if (!out) return false;
-        out.precision(9); 
-        out << "EvoCore-brains 1\n";
+        out.precision(9); // pełna precyzja float, wagi wracają bez zmian
+        out << "EvoCore-brains 2\n";
         writeRecords(out, 'H', herb);
         writeRecords(out, 'P', pred);
         if (!out) return false;
@@ -315,19 +334,22 @@ bool World::saveBrains(const std::string& path) const {
     return std::rename(tmp.c_str(), path.c_str()) == 0;
 }
 
-static bool readRecords(std::istream& in, char cls, std::vector<BrainRecord>& records){
+static bool readRecords(std::istream& in, int version, char cls, std::vector<BrainRecord>& records){
     char c; size_t count;
     if (!(in >> c >> count) || c != cls) return false;
     records.clear();
     for (size_t i = 0; i < count; i++) {
-        float fitness, bias; size_t n;
-        if (!(in >> fitness >> bias >> n)) return false;
+        float fitness, bias; size_t n; int generation = 0;
+        if (!(in >> fitness)) return false;
+        if (version >= 2 && !(in >> generation)) return false;
+        if (!(in >> bias >> n)) return false;
         std::vector<float> w(n);
         for (auto& x : w) if (!(in >> x)) return false;
+        // mózg z inną liczbą wejść (np. po zmianie zmysłów) nie pasuje - pomijamy
         if (n != Senses::inputCount) continue;
         NeuralNetwork brain;
         brain.setWeights(w, bias);
-        records.push_back({brain, fitness});
+        records.push_back({brain, fitness, generation});
     }
     return true;
 }
@@ -337,12 +359,69 @@ bool World::loadBrains(const std::string& path){
     if (!in) return false;
 
     std::string header; int version;
-    if (!(in >> header >> version) || header != "EvoCore-brains" || version != 1) return false;
+    if (!(in >> header >> version) || header != "EvoCore-brains" || version < 1 || version > 2) return false;
 
     std::vector<BrainRecord> herb, pred;
-    if (!readRecords(in, 'H', herb) || !readRecords(in, 'P', pred)) return false;
+    if (!readRecords(in, version, 'H', herb) || !readRecords(in, version, 'P', pred)) return false;
 
     _bestHerbivores = std::move(herb);
     _bestPredators = std::move(pred);
     return true;
+}
+
+void World::reset(bool keepBrains){
+    _obj.clear();
+    _toAdd.clear();
+    if (!keepBrains) {
+        _bestHerbivores.clear();
+        _bestPredators.clear();
+    }
+    _simTime = 0.f;
+    _extinctionsHerbivore = 0;
+    _extinctionsPredator = 0;
+    spawnElements(_startHerbivores, _startPredators, _foodCount);
+}
+
+void World::setFoodCount(size_t count){
+    size_t current = 0;
+    for (auto& obj : _obj) {
+        if (obj->getClass() != 'F' || !obj->isAlive()) continue;
+        // nadmiar jedzenia znika przy najbliższym sprzątaniu martwych obiektów
+        if (current >= count) obj->kill();
+        else current++;
+    }
+    for (; current < count; current++) {
+        add(std::make_unique<Food>(tp::Vector2D(_distX(_gen), _distY(_gen)), _angle(_gen)));
+    }
+    _foodCount = count;
+}
+
+WorldStats World::getStats() const {
+    WorldStats st;
+    for (const auto& obj : _obj) {
+        if (!obj->isAlive()) continue;
+        switch (obj->getClass()) {
+            case 'F': st.food++; break;
+            case 'H': {
+                const auto& h = static_cast<const Herbivore&>(*obj);
+                st.herbivores++;
+                st.maxGenHerbivore = std::max(st.maxGenHerbivore, h.getGeneration());
+                st.oldestHerbivore = std::max(st.oldestHerbivore, h.getLifetime());
+                break;
+            }
+            case 'P': {
+                const auto& p = static_cast<const Predator&>(*obj);
+                st.predators++;
+                st.maxGenPredator = std::max(st.maxGenPredator, p.getGeneration());
+                st.oldestPredator = std::max(st.oldestPredator, p.getLifetime());
+                break;
+            }
+        }
+    }
+    if (!_bestHerbivores.empty()) st.bestLifeHerbivore = _bestHerbivores.front().fitness;
+    if (!_bestPredators.empty()) st.bestLifePredator = _bestPredators.front().fitness;
+    st.extinctionsHerbivore = _extinctionsHerbivore;
+    st.extinctionsPredator = _extinctionsPredator;
+    st.simTime = _simTime;
+    return st;
 }

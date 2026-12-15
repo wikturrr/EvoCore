@@ -20,6 +20,7 @@ private:
     bool _alive = true;
     float _sightRadius = 250.0f;
     float _lifetime = 0.0f;
+    int _generation = 0; // 0 = losowy mózg, dziecko = rodzic + 1
     
     char _info = 'P';
 
@@ -44,6 +45,8 @@ public:
 
     Senses sense(const World& world);
     float getLifetime() const { return _lifetime; }
+    int getGeneration() const { return _generation; }
+    void setGeneration(int g) { _generation = g; }
     void setHunger(float h) { _starvation = h; }
 
     NeuralNetwork& getBrain() { return _brain; }
