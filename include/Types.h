@@ -1,5 +1,7 @@
 #pragma once
 #include<math.h>
+#include<vector>
+#include<cstddef>
 
 namespace tp{
     struct Vector2D{
@@ -47,7 +49,21 @@ namespace tp{
     };
 }
 
+struct Perception {
+    float normalizedDist = 1.0f;  
+    float normalizedAngle = 0.0f; 
+};
+
 struct Senses {
-    float normalizedDist = 1.0f;  // [0..1] - 0: tuż obok, 1: na krawędzi lub brak
-    float normalizedAngle = 0.0f; // [-1..1] - -1: w lewo, 0: prosto, 1: w prawo
+    Perception food;       // 'F'
+    Perception herbivore;  // 'H'
+    Perception predator;   // 'P'
+
+    static constexpr size_t inputCount = 6;
+
+    std::vector<float> toInputs() const {
+        return { food.normalizedAngle, food.normalizedDist,
+                 herbivore.normalizedAngle, herbivore.normalizedDist,
+                 predator.normalizedAngle, predator.normalizedDist };
+    }
 };

@@ -1,17 +1,19 @@
 #pragma once
 #include <vector>
+#include <cstddef>
+#include "Types.h"
 
 class NeuralNetwork {
 private:
-    // dla 2 wejść (kąt, dystans) i 1 wyjścia (skręt):
+    // po jednej wadze na wejście (kąt+dystans dla F, H, P) i 1 wyjście (skręt):
     std::vector<float> _weights; 
     float _bias;
 
 public:
-    NeuralNetwork();
+    explicit NeuralNetwork(size_t inputCount = Senses::inputCount);
 
     // oblicza decyzję o skręcie w zakresie -1, 1
-    float feedForward(float inputAngle, float inputDist) const;
+    float feedForward(const std::vector<float>& inputs) const;
 
     //losowa zmiana wag dla nowego pokolenia
     void mutate(float mutationRate, float mutationStrength);

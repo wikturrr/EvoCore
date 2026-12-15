@@ -14,6 +14,9 @@ protected:
     float _angle =0;
     float _respawnTime = 0.;
 
+    Perception senseNearest(const World& world, char cls, float sightRadius) const;
+    Senses senseAll(const World& world, float sightRadius) const;
+
 public:
     WorldObject(tp::Vector2D position, float angle);
     virtual ~WorldObject();
