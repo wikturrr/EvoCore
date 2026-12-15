@@ -14,7 +14,7 @@ protected:
     float _angle =0;
     float _respawnTime = 0.;
 
-    Perception senseNearest(const World& world, char cls, float sightRadius) const;
+    // najbliższy żywy obiekt 
     Senses senseAll(const World& world, float sightRadius) const;
 
 public:

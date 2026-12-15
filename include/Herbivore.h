@@ -44,6 +44,7 @@ public:
 
 
     Senses sense(const World& world);
+    float getLifetime() const { return _lifetime; }
 
     NeuralNetwork& getBrain() { return _brain; }
     const NeuralNetwork& getBrain() const { return _brain; }
