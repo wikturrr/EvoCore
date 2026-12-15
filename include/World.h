@@ -5,6 +5,7 @@
 #include "Types.h"
 #include "NeuralNetwork.h"
 #include<random>
+#include<string>
 
 namespace sf{
     class RenderWindow;
@@ -28,11 +29,11 @@ private:
     std::uniform_real_distribution<float> _distY;
     std::uniform_real_distribution<float> _angle;
 
-    // ile osobników było na starcie 
+    // ile osobników było na starcie (tyle odtwarzamy, gdy klasa wymrze)
     size_t _startHerbivores = 0;
     size_t _startPredators = 0;
 
-    // aktualna liczebność
+    // aktualna liczebność (z nowo narodzonymi), pilnuje limitu populacji
     size_t _herbivoreCount = 0;
     size_t _predatorCount = 0;
 
@@ -55,6 +56,7 @@ private:
     int cellX(float x) const { return std::clamp(static_cast<int>(x / _cellSize), 0, _cols - 1); }
     int cellY(float y) const { return std::clamp(static_cast<int>(y / _cellSize), 0, _rows - 1); }
 
+    // wywołuje fn(indeks) dla obiektów z komórek pokrywających kwadrat o boku 2r
     template<class F>
     void forEachIndexNear(float x, float y, float r, F&& fn) const {
         int x0 = cellX(x - r), x1 = cellX(x + r);
@@ -75,6 +77,9 @@ public:
     void spawnElements(size_t herbivore, size_t predator, size_t food);
     void createNewObject(char type, WorldObject& parent);
     const std::vector<std::unique_ptr<WorldObject>>& getObjects() const { return _obj; }
+
+    bool saveBrains(const std::string& path) const;
+    bool loadBrains(const std::string& path);
 
     template<class F>
     void forEachNear(float x, float y, float r, F&& fn) const {

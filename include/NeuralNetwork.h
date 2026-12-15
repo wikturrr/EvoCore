@@ -20,5 +20,6 @@ public:
 
     // kopiowanie wag z innego osobnika
     const std::vector<float>& getWeights() const { return _weights; }
+    float getBias() const { return _bias; }
     void setWeights(const std::vector<float>& w, float b) { _weights = w; _bias = b; }
 };

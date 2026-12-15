@@ -45,6 +45,7 @@ public:
 
     Senses sense(const World& world);
     float getLifetime() const { return _lifetime; }
+    void setHunger(float h) { starvation = h; }
 
     NeuralNetwork& getBrain() { return _brain; }
     const NeuralNetwork& getBrain() const { return _brain; }
