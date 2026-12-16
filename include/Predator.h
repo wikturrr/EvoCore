@@ -26,6 +26,11 @@ private:
     char _info = 'P';
 
     NeuralNetwork _brain;
+
+    // ostatnie zmysły i decyzje mózgu (do podglądu w GUI)
+    Senses _lastSenses;
+    std::vector<float> _lastHidden = std::vector<float>(NeuralNetwork::hiddenCount, 0.f);
+    std::vector<float> _lastDecision = std::vector<float>(NeuralNetwork::outputCount, 0.f);
 public:
     Predator(tp::Vector2D position, float angle);
     
@@ -47,6 +52,11 @@ public:
     Senses sense(const World& world);
     float getLifetime() const { return _lifetime; }
     float getSpeed() const { return _speed; }
+    float getMaxSpeed() const { return _maxSpeed; }
+    float getSightRadius() const { return _sightRadius; }
+    const Senses& lastSenses() const { return _lastSenses; }
+    const std::vector<float>& lastHidden() const { return _lastHidden; }
+    const std::vector<float>& lastDecision() const { return _lastDecision; }
     bool canEat() const { return _digestTimer <= 0.f; }
     int getGeneration() const { return _generation; }
     void setGeneration(int g) { _generation = g; }

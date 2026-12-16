@@ -5,7 +5,9 @@
 constexpr float PI = 3.14159265358979323846f;
 
 WorldObject::~WorldObject() = default;
-WorldObject::WorldObject(tp::Vector2D position, float angle) : _pos(position), _angle(angle){}
+static unsigned long long nextObjectId = 1;
+
+WorldObject::WorldObject(tp::Vector2D position, float angle) : _pos(position), _angle(angle), _id(nextObjectId++){}
 
 static int classSlot(char cls) {
     switch (cls) {

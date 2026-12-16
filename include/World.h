@@ -30,6 +30,15 @@ struct WorldStats {
     float simTime = 0.f;                                   // czas symulacji w sekundach
 };
 
+// historia do wykresów w GUI (próbka co sampleInterval sekund symulacji;
+// gdy próbek jest za dużo, sąsiednie są uśredniane, a odstęp się podwaja)
+struct StatsHistory {
+    std::vector<float> herbivores, predators;
+    std::vector<float> herbEfficiency; // zjedzone jedzenie na roślinożercę na minutę
+    std::vector<float> predEfficiency; // upolowane ofiary na drapieżnika na minutę
+    float sampleInterval = 2.f;
+};
+
 class World{
 private:
     std::vector<std::unique_ptr<WorldObject>> _obj;
@@ -56,6 +65,13 @@ private:
     bool _predatorsEnabled = true;
 
     float _simTime = 0.f;
+
+    // historia do wykresów i liczniki od ostatniej próbki
+    StatsHistory _history;
+    float _sampleTimer = 0.f;
+    double _foodEatenAcc = 0, _preyEatenAcc = 0;
+    double _herbSecondsAcc = 0, _predSecondsAcc = 0;
+    void recordHistory(float deltaTime);
     size_t _extinctionsHerbivore = 0;
     size_t _extinctionsPredator = 0;
 
@@ -127,6 +143,7 @@ public:
     void setPredatorsEnabled(bool enabled);
 
     WorldStats getStats() const;
+    const StatsHistory& history() const { return _history; }
 
     // kandydaci w pobliżu punktu (x, y): obiekty z komórek w promieniu r
     // (odległość trzeba jeszcze sprawdzić samemu)

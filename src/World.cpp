@@ -87,6 +87,35 @@ void World::update(float deltaTime){
         }), _obj.end());
 
     repopulate();
+    recordHistory(deltaTime);
+}
+
+// ile próbek trzymamy na wykresie, zanim zagęścimy historię
+constexpr size_t MAX_HISTORY = 400;
+
+void World::recordHistory(float deltaTime){
+    countPopulation();
+    _herbSecondsAcc += _herbivoreCount * deltaTime;
+    _predSecondsAcc += _predatorCount * deltaTime;
+    _sampleTimer += deltaTime;
+    if (_sampleTimer < _history.sampleInterval) return;
+
+    _history.herbivores.push_back(static_cast<float>(_herbivoreCount));
+    _history.predators.push_back(static_cast<float>(_predatorCount));
+    _history.herbEfficiency.push_back(_herbSecondsAcc > 0 ? static_cast<float>(_foodEatenAcc / (_herbSecondsAcc / 60.0)) : 0.f);
+    _history.predEfficiency.push_back(_predSecondsAcc > 0 ? static_cast<float>(_preyEatenAcc / (_predSecondsAcc / 60.0)) : 0.f);
+    _sampleTimer = 0.f;
+    _foodEatenAcc = _preyEatenAcc = _herbSecondsAcc = _predSecondsAcc = 0;
+
+    if (_history.herbivores.size() >= MAX_HISTORY) {
+        // uśredniamy pary sąsiednich próbek - wykres obejmuje teraz 2x dłuższy czas
+        for (auto* v : {&_history.herbivores, &_history.predators, &_history.herbEfficiency, &_history.predEfficiency}) {
+            std::vector<float> half;
+            for (size_t i = 0; i + 1 < v->size(); i += 2) half.push_back(((*v)[i] + (*v)[i + 1]) * 0.5f);
+            *v = std::move(half);
+        }
+        _history.sampleInterval *= 2.f;
+    }
 }
 
 void World::reproduce(){
@@ -156,9 +185,11 @@ void World::handleCollisions(){
                 if(a->getClass() == 'H'){
                     a->kill();
                     b->consume(_preyValue);
+                    _preyEatenAcc++;
                 }else{
                     b->kill();
                     a->consume(_preyValue);
+                    _preyEatenAcc++;
                 }
             }
 
@@ -166,9 +197,11 @@ void World::handleCollisions(){
             if((a->getClass() == 'H' && b->getClass() == 'F') || (a->getClass() == 'F' && b->getClass() == 'H')){
                 if(a->getClass() == 'H'){
                     a->consume(_foodValue);
+                    _foodEatenAcc++;
                     b->respawn(_distX(_gen), _distY(_gen));
                 }else{
                     b->consume(_foodValue);
+                    _foodEatenAcc++;
                     a->respawn(_distX(_gen), _distY(_gen));
                 }
             }
@@ -314,25 +347,21 @@ void World::createNewObject(char type, WorldObject& parent){
 }
 
 // Format pliku (tekst):
-//   EvoCore-brains 3
+//   EvoCore-brains 4
 //   H <liczba>
-//   <fitness> <pokolenie> <liczba_biasow> <b1> .. <bk> <liczba_wag> <w1> ... <wn>
+//   <fitness> <pokolenie> <liczba_parametrów> <p1> ... <pn>
 //   P <liczba>
 //   ...
-// Wagi: najpierw wszystkie dla wyjścia 0 (skręt), potem dla wyjścia 1 (prędkość).
-// Kolejność wejść (po 8 wag na wyjście): kąt/dystans jedzenia, roślinożercy, drapieżnika,
-// własny zapas, własna prędkość.
-// Pliki w wersji 1-2 (mózg z jednym wyjściem) i mózgi o innej liczbie wag
-// (np. 12 - sprzed zmysłów zapasu i prędkości) nie pasują i są pomijane.
+// Parametry mózgu jednym ciągiem: w1 (8 neuronów ukrytych x 8 wejść), b1 (8),
+// w2 (2 wyjścia x 8 neuronów ukrytych), b2 (2) - razem 90 liczb.
+// Kolejność wejść: kąt/dystans jedzenia, roślinożercy, drapieżnika, własny zapas, własna prędkość.
+// Wcześniejsze wersje (mózg bez warstwy ukrytej) nie pasują i nie są wczytywane.
 static void writeRecords(std::ostream& out, char cls, const std::vector<BrainRecord>& records){
     out << cls << ' ' << records.size() << '\n';
     for (const auto& r : records) {
-        const auto& b = r.brain.getBiases();
-        const auto& w = r.brain.getWeights();
-        out << r.fitness << ' ' << r.generation << ' ' << b.size();
-        for (float x : b) out << ' ' << x;
-        out << ' ' << w.size();
-        for (float x : w) out << ' ' << x;
+        const std::vector<float> p = r.brain.getParams();
+        out << r.fitness << ' ' << r.generation << ' ' << p.size();
+        for (float x : p) out << ' ' << x;
         out << '\n';
     }
 }
@@ -358,7 +387,7 @@ bool World::saveBrains(const std::string& path) const {
         std::ofstream out(tmp);
         if (!out) return false;
         out.precision(9); // pełna precyzja float, wagi wracają bez zmian
-        out << "EvoCore-brains 3\n";
+        out << "EvoCore-brains 4\n";
         writeRecords(out, 'H', herb);
         writeRecords(out, 'P', pred);
         if (!out) return false;
@@ -371,16 +400,13 @@ static bool readRecords(std::istream& in, char cls, std::vector<BrainRecord>& re
     if (!(in >> c >> count) || c != cls) return false;
     records.clear();
     for (size_t i = 0; i < count; i++) {
-        float fitness; int generation; size_t nb, nw;
-        if (!(in >> fitness >> generation >> nb)) return false;
-        std::vector<float> b(nb);
-        for (auto& x : b) if (!(in >> x)) return false;
-        if (!(in >> nw)) return false;
-        std::vector<float> w(nw);
-        for (auto& x : w) if (!(in >> x)) return false;
+        float fitness; int generation; size_t n;
+        if (!(in >> fitness >> generation >> n)) return false;
+        std::vector<float> p(n);
+        for (auto& x : p) if (!(in >> x)) return false;
         // mózg o innych rozmiarach (np. po zmianie zmysłów) nie pasuje - pomijamy
         NeuralNetwork brain;
-        if (!brain.setParams(w, b)) continue;
+        if (!brain.setParams(p)) continue;
         records.push_back({brain, fitness, generation});
     }
     return true;
@@ -392,8 +418,8 @@ bool World::loadBrains(const std::string& path){
 
     std::string header; int version;
     if (!(in >> header >> version) || header != "EvoCore-brains") return false;
-    // wersje 1-2 to stary mózg z jednym wyjściem - nie da się go użyć
-    if (version != 3) return false;
+    // wersje 1-3 to mózg bez warstwy ukrytej - nie da się go użyć
+    if (version != 4) return false;
 
     std::vector<BrainRecord> herb, pred;
     if (!readRecords(in, 'H', herb) || !readRecords(in, 'P', pred)) return false;
@@ -411,6 +437,9 @@ void World::reset(bool keepBrains){
         _bestPredators.clear();
     }
     _simTime = 0.f;
+    _history = StatsHistory{};
+    _sampleTimer = 0.f;
+    _foodEatenAcc = _preyEatenAcc = _herbSecondsAcc = _predSecondsAcc = 0;
     _extinctionsHerbivore = 0;
     _extinctionsPredator = 0;
     spawnElements(_startHerbivores, _startPredators, _foodCount);

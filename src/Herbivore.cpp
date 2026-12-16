@@ -20,7 +20,9 @@ void Herbivore::update(float deltaTime, const World& world){
         turn(0.785);
     }else{
         Senses s = sense(world);
-        std::vector<float> decision = _brain.feedForward(s.toInputs());
+        std::vector<float> decision = _brain.feedForward(s.toInputs(), &_lastHidden);
+        _lastSenses = s;
+        _lastDecision = decision;
 
         // wyjście 0: skręt, max MAX_TURN_RATE rad/s
         turn(decision[0] * motion::MAX_TURN_RATE * deltaTime);
