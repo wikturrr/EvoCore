@@ -27,7 +27,7 @@ private:
 
     NeuralNetwork _brain;
 
-    // ostatnie zmysły i decyzje mózgu (do podglądu w GUI)
+    // ostatnie zmysły i decyzje mózgu
     Senses _lastSenses;
     std::vector<float> _lastHidden = std::vector<float>(NeuralNetwork::hiddenCount, 0.f);
     std::vector<float> _lastDecision = std::vector<float>(NeuralNetwork::outputCount, 0.f);

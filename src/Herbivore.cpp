@@ -24,11 +24,8 @@ void Herbivore::update(float deltaTime, const World& world){
         _lastSenses = s;
         _lastDecision = decision;
 
-        // wyjście 0: skręt, max MAX_TURN_RATE rad/s
         turn(decision[0] * motion::MAX_TURN_RATE * deltaTime);
 
-        // wyjście 1: docelowa prędkość od 0 (stój) do _maxSpeed;
-        // dojście do niej ograniczone przyspieszeniem (płynne hamowanie/rozpędzanie)
         float targetSpeed = (decision[1] + 1.0f) * 0.5f * _maxSpeed;
         float maxChange = motion::ACCELERATION * deltaTime;
         _speed += std::clamp(targetSpeed - _speed, -maxChange, maxChange);

@@ -3,12 +3,7 @@
 #include <cstddef>
 #include "Types.h"
 
-// Sieć z jedną warstwą ukrytą:
-//   ukryty[j] = tanh(b1[j] + suma_i(wejście[i] * w1[j][i]))
-//   wyjście[o] = tanh(b2[o] + suma_j(ukryty[j] * w2[o][j]))
-// Wyjścia: [0] skręt (-1 lewo .. 1 prawo), [1] prędkość (-1 stój .. 1 pełna)
-// Warstwa ukryta pozwala na reguły typu "jeśli drapieżnik blisko - uciekaj, inaczej jedz",
-// których pojedynczy neuron na wyjście nie potrafi wyrazić.
+
 class NeuralNetwork {
 public:
     static constexpr size_t hiddenCount = 8;
@@ -39,7 +34,6 @@ public:
 
     // wszystkie parametry jednym ciągiem (w1, b1, w2, b2) - do zapisu w pliku
     std::vector<float> getParams() const;
-    // false, gdy liczba parametrów nie pasuje do tej sieci
     bool setParams(const std::vector<float>& params);
     static size_t paramCount(size_t inputs) {
         return hiddenCount * inputs + hiddenCount + outputCount * hiddenCount + outputCount;

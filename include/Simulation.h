@@ -14,7 +14,7 @@ private:
     bool _paused = false;
     int _foodCount = 15;
     int _stepsLastFrame = 0;
-    std::string _status;         // ostatni komunikat (zapis/wczytanie/reset)
+    std::string _status;         // ostatni komunikat
     unsigned long long _selectedId = 0; // kliknięta kropka do podglądu mózgu (0 = brak)
 
     void save();

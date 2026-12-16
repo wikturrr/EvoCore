@@ -30,8 +30,7 @@ struct WorldStats {
     float simTime = 0.f;                                   // czas symulacji w sekundach
 };
 
-// historia do wykresów w GUI (próbka co sampleInterval sekund symulacji;
-// gdy próbek jest za dużo, sąsiednie są uśredniane, a odstęp się podwaja)
+
 struct StatsHistory {
     std::vector<float> herbivores, predators;
     std::vector<float> herbEfficiency; // zjedzone jedzenie na roślinożercę na minutę
@@ -49,19 +48,14 @@ private:
     std::uniform_real_distribution<float> _distY;
     std::uniform_real_distribution<float> _angle;
 
-    // ile osobników było na starcie (tyle odtwarzamy, gdy klasa wymrze)
     size_t _startHerbivores = 0;
     size_t _startPredators = 0;
     size_t _foodCount = 0;
 
-    // parametry ewolucji (zmieniane z GUI)
     float _mutationRate = 0.1f;
     float _mutationStrength = 0.2f;
-    // ile zapasu daje roślinożercy jedno jedzenie
     float _foodValue = 5.f;
-    // ile zapasu daje drapieżnikowi zjedzenie roślinożercy
     float _preyValue = 6.f;
-    // trening etapami: drapieżniki można wyłączyć, aż roślinożercy się czegoś nauczą
     bool _predatorsEnabled = true;
 
     float _simTime = 0.f;
@@ -75,7 +69,6 @@ private:
     size_t _extinctionsHerbivore = 0;
     size_t _extinctionsPredator = 0;
 
-    // aktualna liczebność (z nowo narodzonymi), pilnuje limitu populacji
     size_t _herbivoreCount = 0;
     size_t _predatorCount = 0;
 
@@ -94,13 +87,11 @@ private:
     void countPopulation();
     void recordDeadBrains();
     void repopulate();
-    // freshFraction: jaka część dostaje zupełnie nowy, losowy mózg zamiast z listy najlepszych
     void spawnFromBest(char type, size_t count, float freshFraction = 0.f);
 
     int cellX(float x) const { return std::clamp(static_cast<int>(x / _cellSize), 0, _cols - 1); }
     int cellY(float y) const { return std::clamp(static_cast<int>(y / _cellSize), 0, _rows - 1); }
 
-    // wywołuje fn(indeks) dla obiektów z komórek pokrywających kwadrat o boku 2r
     template<class F>
     void forEachIndexNear(float x, float y, float r, F&& fn) const {
         int x0 = cellX(x - r), x1 = cellX(x + r);
@@ -122,11 +113,9 @@ public:
     void createNewObject(char type, WorldObject& parent);
     const std::vector<std::unique_ptr<WorldObject>>& getObjects() const { return _obj; }
 
-    // zapis/odczyt najlepszych mózgów (progres nauki); zwracają false przy błędzie
     bool saveBrains(const std::string& path) const;
     bool loadBrains(const std::string& path);
 
-    // czyści świat i zaczyna od nowa; keepBrains=true - z najlepszych mózgów, false - od zera
     void reset(bool keepBrains);
 
     void setFoodCount(size_t count);
@@ -136,7 +125,6 @@ public:
     float& foodValue() { return _foodValue; }
     float& preyValue() { return _preyValue; }
 
-    // ile drapieżników powstaje przy starcie, resecie, włączeniu i odtworzeniu po wymarciu
     size_t getStartPredators() const { return _startPredators; }
     void setStartPredators(size_t count) { _startPredators = count; }
     bool predatorsEnabled() const { return _predatorsEnabled; }
@@ -145,8 +133,6 @@ public:
     WorldStats getStats() const;
     const StatsHistory& history() const { return _history; }
 
-    // kandydaci w pobliżu punktu (x, y): obiekty z komórek w promieniu r
-    // (odległość trzeba jeszcze sprawdzić samemu)
     template<class F>
     void forEachNear(float x, float y, float r, F&& fn) const {
         forEachIndexNear(x, y, r, [&](size_t idx){ fn(*_obj[idx]); });

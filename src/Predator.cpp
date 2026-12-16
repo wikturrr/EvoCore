@@ -27,8 +27,6 @@ void Predator::update(float deltaTime, const World& world){
         // wyjście 0: skręt, max MAX_TURN_RATE rad/s
         turn(decision[0] * motion::MAX_TURN_RATE * deltaTime);
 
-        // wyjście 1: docelowa prędkość od 0 (stój) do _maxSpeed;
-        // dojście do niej ograniczone przyspieszeniem (płynne hamowanie/rozpędzanie)
         float targetSpeed = (decision[1] + 1.0f) * 0.5f * _maxSpeed;
         float maxChange = motion::ACCELERATION * deltaTime;
         _speed += std::clamp(targetSpeed - _speed, -maxChange, maxChange);
@@ -36,7 +34,6 @@ void Predator::update(float deltaTime, const World& world){
     move(_speed, deltaTime);
     turn(0);
 
-    // im szybciej jedzie, tym szybciej głodnieje (przy pełnej prędkości 0.6/s jak dotąd)
     float effort = std::abs(_speed) / _maxSpeed;
     _starvation -= (motion::BASE_DRAIN + motion::MOVE_DRAIN * effort) * deltaTime;
     if(_starvation<0){
@@ -67,7 +64,6 @@ void Predator::collisionWithTheSameClass(){
     _reversingTimer = 0.3;
 }
 
-// ile sekund drapieżnik trawi po zjedzeniu ofiary (ogranicza tempo polowania)
 constexpr float DIGEST_TIME = 6.f;
 
 void Predator::consume(float energy){

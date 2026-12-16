@@ -14,7 +14,6 @@ NeuralNetwork::NeuralNetwork(size_t inputCount) : _inputs(inputCount) {
     for (auto* v : {&_w1, &_b1, &_w2, &_b2})
         for (auto& x : *v) x = dist(gen);
 
-    // nowy, losowy mózg ma skłonność do ruchu (bias prędkości 0..2 zamiast -1..1):
     // stojące w miejscu losowe mózgi głodowały, zanim ewolucja zdążyła coś znaleźć
     _b2[1] += 1.0f;
 }
@@ -35,7 +34,6 @@ std::vector<float> NeuralNetwork::feedForward(const std::vector<float>& inputs, 
         for (size_t j = 0; j < hiddenCount; j++) {
             sum += h[j] * _w2[o * hiddenCount + j];
         }
-        // Funkcja aktywacji tanh daje wynik w przedziale [-1.0, 1.0]
         out[o] = std::tanh(sum);
     }
 

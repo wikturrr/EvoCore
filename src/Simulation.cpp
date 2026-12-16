@@ -18,13 +18,12 @@ static const char* BRAINS_FILE = "brains.txt";
 constexpr float AUTOSAVE_INTERVAL = 60.f;
 // stały krok symulacji: wynik nie zależy od FPS, a przyspieszenie to po prostu więcej kroków
 constexpr float SIM_DT = 1.f / 60.f;
-// w trybie treningu liczymy kroki przez tyle sekund na klatkę (reszta na GUI)
 constexpr float TRAINING_BUDGET = 0.012f;
 
 
 Simulation::Simulation() : _world(WINDOW_WIDTH, WINDOW_HEIGHT){}
 
-// Wspólny widok na roślinożercę i drapieżnika - do podglądu mózgu
+//   wwspólny widok na roślinożercę i drapieżnika - do podglądu mózgu
 namespace {
 struct CreatureView {
     char cls = 0;
@@ -50,7 +49,6 @@ CreatureView makeView(T& c){
     return v;
 }
 
-// szuka żywej kropki o danym id; false, gdy zginęła
 bool findCreature(const World& world, unsigned long long id, CreatureView& out){
     if (id == 0) return false;
     for (const auto& obj : world.getObjects()) {
@@ -63,14 +61,12 @@ bool findCreature(const World& world, unsigned long long id, CreatureView& out){
 
 constexpr float PI_F = 3.14159265358979323846f;
 
-// pozycja obiektu widzianego przez kropkę, odtworzona z jej zmysłu (kąt + dystans)
 sf::Vector2f perceivedPoint(const CreatureView& v, const Perception& p){
     float a = v.angle + p.normalizedAngle * PI_F;
     float d = p.normalizedDist * v.sight;
     return { v.x + std::cos(a) * d, v.y + std::sin(a) * d };
 }
 
-// kolor wagi: niebieski ujemna, czerwony dodatnia, im mocniejsza tym jaśniejsza
 ImVec4 weightColor(float w){
     float t = std::min(std::abs(w) / 2.f, 1.f);
     return w >= 0 ? ImVec4(0.25f + 0.75f * t, 0.25f, 0.25f, 1.f) : ImVec4(0.25f, 0.25f, 0.25f + 0.75f * t, 1.f);
@@ -94,7 +90,6 @@ void Simulation::save(){
 
 void Simulation::load(){
     if (_world.loadBrains(BRAINS_FILE)) {
-        // wczytane mózgi od razu trafiają do nowej populacji
         _world.reset(true);
         _status = std::string("Wczytano mozgi z ") + BRAINS_FILE + " - start z nich";
     } else {
@@ -139,7 +134,7 @@ void Simulation::drawGui(){
     }
     ImGui::SliderFloat("Wartosc jedzenia", &_world.foodValue(), 0.5f, 15.f, "+%.1f");
 
-    // --- drapieżniki (trening etapami: najpierw same roślinożerce)
+    // --- drapieżniki
     ImGui::SeparatorText("Drapiezniki");
     bool predatorsOn = _world.predatorsEnabled();
     if (ImGui::Checkbox("Drapiezniki wlaczone", &predatorsOn)) {
@@ -219,7 +214,6 @@ void Simulation::drawPlots(){
 }
 
 void Simulation::selectAt(float x, float y){
-    // najbliższy roślinożerca lub drapieżnik w promieniu 15 px od kliknięcia
     unsigned long long best = 0;
     float bestDist = 15.f * 15.f;
     for (const auto& obj : _world.getObjects()) {
@@ -245,7 +239,6 @@ void Simulation::drawSelectionOverlay(sf::RenderWindow& window){
     sight.setOutlineThickness(1.f);
     window.draw(sight);
 
-    // linie do tego, co widzi (odtworzone ze zmysłów)
     auto line = [&](const Perception& p, sf::Color color){
         if (p.normalizedDist >= 1.f) return; // nic nie widzi
         sf::Vertex l[] = { sf::Vertex({v.x, v.y}, color), sf::Vertex(perceivedPoint(v, p), color) };
@@ -255,7 +248,6 @@ void Simulation::drawSelectionOverlay(sf::RenderWindow& window){
     line(v.senses->herbivore, {30, 110, 40});
     line(v.senses->predator, {200, 0, 0});
 
-    // kierunek jazdy i obwódka
     sf::Vertex dir[] = { sf::Vertex({v.x, v.y}, sf::Color::White),
                          sf::Vertex({v.x + std::cos(v.angle) * 25.f, v.y + std::sin(v.angle) * 25.f}, sf::Color::White) };
     window.draw(dir, 2, sf::Lines);
@@ -288,7 +280,6 @@ void Simulation::drawBrainPreview(){
 
     if (!ImGui::BeginTabBar("brainTabs")) { ImGui::End(); return; }
 
-    // ===== zakładka 1: zmysły i decyzje
     if (ImGui::BeginTabItem("Zmysly i decyzje")) {
     ImGui::SeparatorText("Co widzi (wejscia)");
     auto seen = [&](const char* name, const Perception& p){
@@ -310,7 +301,6 @@ void Simulation::drawBrainPreview(){
     ImGui::Text("Predkosc %+.2f (cel %.0f px/s)", spd, (spd + 1.f) * 0.5f * v.maxSpeed);
     ImGui::ProgressBar((spd + 1.f) * 0.5f, ImVec2(250, 0), "");
 
-    // --- warstwa ukryta
     ImGui::SeparatorText("Warstwa ukryta (aktywacje)");
     for (size_t j = 0; j < v.hidden->size(); j++) {
         if (j) ImGui::SameLine();
@@ -322,7 +312,6 @@ void Simulation::drawBrainPreview(){
     ImGui::EndTabItem();
     }
 
-    // ===== zakładka 2: wagi jako mapa kolorów
     if (ImGui::BeginTabItem("Wagi")) {
     ImGui::TextDisabled("Czerwone dodatnie, niebieskie ujemne");
     static const char* inNames[] = {"kat jedz.", "odl. jedz.", "kat rosl.", "odl. rosl.",
@@ -367,20 +356,11 @@ void Simulation::drawBrainPreview(){
 }
 
 void Simulation::run(){
-    //// Create the main window
     sf::RenderWindow window(sf::VideoMode(WINDOW_WIDTH,WINDOW_HEIGHT), "EvoCore");
     if (!ImGui::SFML::Init(window)) {
         std::cout << "Nie udalo sie uruchomic ImGui\n";
         return;
     }
-
-    //test 22.07.2026 19:45
-    // auto t1 = std::make_unique<Test>(tp::Vector2D(600,600), 3.14);
-    // auto t2 = std::make_unique<Test>(tp::Vector2D(600,600), 0);
-    // auto t3 = std::make_unique<Test>(tp::Vector2D(600,600), 1.57);
-    // _world.add(std::move(t1));
-    // _world.add(std::move(t2));
-    // _world.add(std::move(t3));
 
     if (_world.loadBrains(BRAINS_FILE)) {
         _status = std::string("Wczytano mozgi z ") + BRAINS_FILE + " - nauka idzie dalej";
@@ -389,8 +369,6 @@ void Simulation::run(){
     }
     std::cout << _status << "\n";
 
-    // trening etapami: start bez drapieżników - włącza się je w panelu,
-    // gdy roślinożercy nauczą się jeść (rośnie pokolenie, ustają wymarcia)
     _world.setPredatorsEnabled(false);
     _world.spawnElements(30,4,static_cast<size_t>(_foodCount)); //herb, pred, food
     sf::Clock autosaveClock;
@@ -413,7 +391,6 @@ void Simulation::run(){
                 window.close();
             }
 
-            // skróty klawiszowe (gdy nie piszemy w polu GUI)
             if (event.type == sf::Event::KeyPressed && !ImGui::GetIO().WantCaptureKeyboard) {
                 switch (event.key.code) {
                     case sf::Keyboard::R: reset(true); break;
@@ -425,7 +402,6 @@ void Simulation::run(){
                 }
             }
 
-            // kliknięcie kropki na planszy - podgląd jej mózgu
             if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left
                 && !ImGui::GetIO().WantCaptureMouse && !_trainingMode) {
                 sf::Vector2f p = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
