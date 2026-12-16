@@ -59,11 +59,15 @@ struct Senses {
     Perception herbivore;  // 'H'
     Perception predator;   // 'P'
 
-    static constexpr size_t inputCount = 6;
+    float ownEnergy = 1.0f;  // [0..1] - 0: zaraz umrze z głodu, 1: najedzony (blisko podziału)
+    float ownSpeed  = 0.0f;  // [-0.5..1] - 0: stoi, 1: pełna prędkość, ujemne: cofa się
+
+    static constexpr size_t inputCount = 8;
 
     std::vector<float> toInputs() const {
         return { food.normalizedAngle, food.normalizedDist,
                  herbivore.normalizedAngle, herbivore.normalizedDist,
-                 predator.normalizedAngle, predator.normalizedDist };
+                 predator.normalizedAngle, predator.normalizedDist,
+                 ownEnergy, ownSpeed };
     }
 };

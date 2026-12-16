@@ -22,8 +22,11 @@ void Herbivore::update(float deltaTime, const World& world){
         Senses s = sense(world);
         std::vector<float> decision = _brain.feedForward(s.toInputs());
 
+        // wyjście 0: skręt, max MAX_TURN_RATE rad/s
         turn(decision[0] * motion::MAX_TURN_RATE * deltaTime);
 
+        // wyjście 1: docelowa prędkość od 0 (stój) do _maxSpeed;
+        // dojście do niej ograniczone przyspieszeniem (płynne hamowanie/rozpędzanie)
         float targetSpeed = (decision[1] + 1.0f) * 0.5f * _maxSpeed;
         float maxChange = motion::ACCELERATION * deltaTime;
         _speed += std::clamp(targetSpeed - _speed, -maxChange, maxChange);
@@ -31,6 +34,7 @@ void Herbivore::update(float deltaTime, const World& world){
     move(_speed, deltaTime);
     turn(0);
 
+    // im szybciej jedzie, tym szybciej głodnieje (przy pełnej prędkości 0.6/s jak dotąd)
     float effort = std::abs(_speed) / _maxSpeed;
     starvation -= (motion::BASE_DRAIN + motion::MOVE_DRAIN * effort) * deltaTime;
     if(starvation<0){
@@ -74,5 +78,8 @@ void Herbivore::kill(){
 float Herbivore::getHunger() { return starvation; }
 
 Senses Herbivore::sense(const World& world) {
-    return senseAll(world, _sightRadius);
+    Senses s = senseAll(world, _sightRadius);
+    s.ownEnergy = std::clamp(starvation / motion::ENERGY_SENSE_MAX, 0.0f, 1.0f);
+    s.ownSpeed  = _speed / _maxSpeed;
+    return s;
 }

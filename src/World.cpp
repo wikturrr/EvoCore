@@ -14,7 +14,8 @@
 constexpr size_t MAX_HERBIVORES = 400;
 constexpr size_t MAX_PREDATORS = 150;
 
-// rozmnażanie przez podział: gdy zapas przekroczy próg, osobnik tworzy dziecko i oddaje mu część zapasu; dziecko startuje tylko z tym, co dostało
+// rozmnażanie przez podział: gdy zapas przekroczy próg, osobnik tworzy dziecko
+// i oddaje mu część zapasu; dziecko startuje tylko z tym, co dostało
 constexpr float SPLIT_THRESHOLD = 10.f;
 constexpr float REPRODUCTION_COST = 4.f;
 
@@ -85,6 +86,7 @@ void World::update(float deltaTime){
 }
 
 void World::reproduce(){
+    // _obj nie zmienia się w tej pętli - dzieci trafiają do _toAdd
     for (auto& obj : _obj) {
         if (!obj->isAlive()) continue;
         char c = obj->getClass();
@@ -114,6 +116,7 @@ void World::countPopulation(){
 }
 
 void World::handleCollisions(){
+    // pozycje po ruchu - każda para sprawdzana tylko raz, tylko z sąsiednich komórek
     rebuildGrid();
     countPopulation();
 
@@ -299,6 +302,8 @@ void World::createNewObject(char type, WorldObject& parent){
     }
 }
 
+// ---------------------------------------------------------------------------------------
+
 // Format pliku (tekst):
 //   EvoCore-brains 3
 //   H <liczba>
@@ -306,7 +311,12 @@ void World::createNewObject(char type, WorldObject& parent){
 //   P <liczba>
 //   ...
 // Wagi: najpierw wszystkie dla wyjścia 0 (skręt), potem dla wyjścia 1 (prędkość).
-// Pliki w wersji 1-2 (mózg z jednym wyjściem) nie pasują i są pomijane.
+// Kolejność wejść (po 8 wag na wyjście): kąt/dystans jedzenia, roślinożercy, drapieżnika,
+// własny zapas, własna prędkość.
+// Pliki w wersji 1-2 (mózg z jednym wyjściem) i mózgi o innej liczbie wag
+// (np. 12 - sprzed zmysłów zapasu i prędkości) nie pasują i są pomijane.
+// ---------------------------------------------------------------------------------------
+
 static void writeRecords(std::ostream& out, char cls, const std::vector<BrainRecord>& records){
     out << cls << ' ' << records.size() << '\n';
     for (const auto& r : records) {

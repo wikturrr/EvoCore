@@ -9,6 +9,7 @@ namespace motion {
     constexpr float ACCELERATION  = 400.f;  // px/s^2 - jak szybko zmienia się prędkość
     constexpr float BASE_DRAIN    = 0.3f;   // zapas/s zużywany zawsze (także w miejscu)
     constexpr float MOVE_DRAIN    = 0.3f;   // dodatkowo zapas/s przy pełnej prędkości
+    constexpr float ENERGY_SENSE_MAX = 10.f; // zapas odpowiadający zmysłowi "najedzony" = 1 (próg podziału)
 }
 
 namespace sf{
@@ -31,7 +32,7 @@ public:
     virtual void update(float deltaTime, const World& world) = 0;
     virtual void draw(sf::RenderWindow& window) = 0;
     virtual void collisionWithTheSameClass() = 0;
-    virtual void consume(float energy) = 0; // zjedzenie czegoś: + do zapasu
+    virtual void consume(float energy) = 0; // zjedzenie czegoś: +energy do zapasu
     virtual void kill() = 0;
     virtual float getHunger() = 0;
 
