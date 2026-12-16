@@ -2,24 +2,28 @@
 #include <cmath>
 #include <random>
 
-NeuralNetwork::NeuralNetwork(size_t inputCount) {
+NeuralNetwork::NeuralNetwork(size_t inputCount) : _inputs(inputCount) {
     // Inicjalizacja losowymi wagami z zakresu [-1, 1]
     static std::mt19937 gen(std::random_device{}());
     std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
 
-    _weights.resize(inputCount);
+    _weights.resize(inputCount * outputCount);
     for (auto& w : _weights) w = dist(gen);
-    _bias = dist(gen);
+    _biases.resize(outputCount);
+    for (auto& b : _biases) b = dist(gen);
 }
 
-float NeuralNetwork::feedForward(const std::vector<float>& inputs) const {
-    float sum = _bias;
-    for (size_t i = 0; i < _weights.size() && i < inputs.size(); i++) {
-        sum += inputs[i] * _weights[i];
+std::vector<float> NeuralNetwork::feedForward(const std::vector<float>& inputs) const {
+    std::vector<float> out(outputCount);
+    for (size_t o = 0; o < outputCount; o++) {
+        float sum = _biases[o];
+        for (size_t i = 0; i < _inputs && i < inputs.size(); i++) {
+            sum += inputs[i] * _weights[o * _inputs + i];
+        }
+        // Funkcja aktywacji tanh daje wynik w przedziale [-1.0, 1.0]
+        out[o] = std::tanh(sum);
     }
-    
-    // Funkcja aktywacji tanh daje wynik w przedziale [-1.0, 1.0]
-    return std::tanh(sum);
+    return out;
 }
 
 void NeuralNetwork::mutate(float mutationRate, float mutationStrength) {
@@ -32,7 +36,16 @@ void NeuralNetwork::mutate(float mutationRate, float mutationStrength) {
             w += variation(gen);
         }
     }
-    if (chance(gen) < mutationRate) {
-        _bias += variation(gen);
+    for (auto& b : _biases) {
+        if (chance(gen) < mutationRate) {
+            b += variation(gen);
+        }
     }
+}
+
+bool NeuralNetwork::setParams(const std::vector<float>& weights, const std::vector<float>& biases) {
+    if (weights.size() != _inputs * outputCount || biases.size() != outputCount) return false;
+    _weights = weights;
+    _biases = biases;
+    return true;
 }

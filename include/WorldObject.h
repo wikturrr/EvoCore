@@ -3,6 +3,14 @@
 
 class World;
 
+// Ruch i energia (wspólne dla roślinożerców i drapieżników)
+namespace motion {
+    constexpr float MAX_TURN_RATE = 5.0f;   // rad/s przy pełnym skręcie (wcześniej 2)
+    constexpr float ACCELERATION  = 400.f;  // px/s^2 - jak szybko zmienia się prędkość
+    constexpr float BASE_DRAIN    = 0.3f;   // zapas/s zużywany zawsze (także w miejscu)
+    constexpr float MOVE_DRAIN    = 0.3f;   // dodatkowo zapas/s przy pełnej prędkości
+}
+
 namespace sf{
     class RenderWindow;
 }
@@ -10,10 +18,11 @@ namespace sf{
 class WorldObject{
 protected:
     tp::Vector2D _pos;
-    float _radius = 5.; //wielkosc elementu 
+    float _radius = 4.; //wielkosc elementu 
     float _angle =0;
     float _respawnTime = 0.;
 
+    // najbliższy żywy obiekt każdej klasy (F, H, P) w promieniu widzenia (bez siebie)
     Senses senseAll(const World& world, float sightRadius) const;
 
 public:
@@ -22,7 +31,7 @@ public:
     virtual void update(float deltaTime, const World& world) = 0;
     virtual void draw(sf::RenderWindow& window) = 0;
     virtual void collisionWithTheSameClass() = 0;
-    virtual void consume(float energy) = 0;
+    virtual void consume(float energy) = 0; // zjedzenie czegoś: + do zapasu
     virtual void kill() = 0;
     virtual float getHunger() = 0;
 

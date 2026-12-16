@@ -70,6 +70,7 @@ private:
 
     void rebuildGrid();
     void handleCollisions();
+    void reproduce();
     void countPopulation();
     void recordDeadBrains();
     void repopulate();
@@ -100,9 +101,11 @@ public:
     void createNewObject(char type, WorldObject& parent);
     const std::vector<std::unique_ptr<WorldObject>>& getObjects() const { return _obj; }
 
+    // zapis/odczyt najlepszych mózgów
     bool saveBrains(const std::string& path) const;
     bool loadBrains(const std::string& path);
 
+    // czyści świat i zaczyna od nowa; keepBrains=true - z najlepszych mózgów, false - od zera
     void reset(bool keepBrains);
 
     void setFoodCount(size_t count);

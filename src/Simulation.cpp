@@ -128,7 +128,7 @@ void Simulation::run(){
     if (_world.loadBrains(BRAINS_FILE)) {
         _status = std::string("Wczytano mozgi z ") + BRAINS_FILE + " - nauka idzie dalej";
     } else {
-        _status = std::string("Brak ") + BRAINS_FILE + " - start z losowymi mozgami";
+        _status = std::string("Nie wczytano ") + BRAINS_FILE + " - start z losowymi mozgami";
     }
     std::cout << _status << "\n";
 

@@ -1,5 +1,7 @@
 #include"Herbivore.h"
 #include <SFML/Graphics.hpp>
+#include <algorithm>
+#include <cmath>
 #include "Food.h"
 #include <cmath>
 #include "NeuralNetwork.h"
@@ -10,23 +12,27 @@ Herbivore::Herbivore(tp::Vector2D position, float angle) : WorldObject(position,
 
 void Herbivore::update(float deltaTime, const World& world){
     _lifetime += deltaTime;
-    float currentSpeed = _maxSpeed;
     if (_reversingTimer > 0.0f) {
-        currentSpeed = -_maxSpeed * 0.5f; 
+        _speed = -_maxSpeed * 0.5f;
         _reversingTimer -= deltaTime;
     }else if(colision) {
         colision=false;
         turn(0.785);
     }else{
         Senses s = sense(world);
-        float turnDecision = _brain.feedForward(s.toInputs());
+        std::vector<float> decision = _brain.feedForward(s.toInputs());
 
-        // np. max skręt o 2 radiany na sekundę:
-        turn(turnDecision * 2.0f * deltaTime);
+        turn(decision[0] * motion::MAX_TURN_RATE * deltaTime);
+
+        float targetSpeed = (decision[1] + 1.0f) * 0.5f * _maxSpeed;
+        float maxChange = motion::ACCELERATION * deltaTime;
+        _speed += std::clamp(targetSpeed - _speed, -maxChange, maxChange);
     }
-    move(currentSpeed,deltaTime);
+    move(_speed, deltaTime);
     turn(0);
-    starvation -= 0.01f;
+
+    float effort = std::abs(_speed) / _maxSpeed;
+    starvation -= (motion::BASE_DRAIN + motion::MOVE_DRAIN * effort) * deltaTime;
     if(starvation<0){
         kill();
     }

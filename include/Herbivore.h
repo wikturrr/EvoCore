@@ -13,7 +13,7 @@ class World;
 class Herbivore : public WorldObject{
 private:
     float _sight;
-    float _speed = 200;
+    float _speed = 0;          // aktualna prędkość (decyduje mózg)
     float _maxSpeed = 200.;
     float _reversingTimer = 0.;
     float starvation = 9.f;
@@ -46,6 +46,7 @@ public:
 
     Senses sense(const World& world);
     float getLifetime() const { return _lifetime; }
+    float getSpeed() const { return _speed; }
     int getGeneration() const { return _generation; }
     void setGeneration(int g) { _generation = g; }
     void setHunger(float h) { starvation = h; }

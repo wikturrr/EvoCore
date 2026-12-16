@@ -4,22 +4,26 @@
 #include "Types.h"
 
 class NeuralNetwork {
+public:
+    static constexpr size_t outputCount = 2;
+
 private:
-    // po jednej wadze na wejście (kąt+dystans dla F, H, P) i 1 wyjście (skręt):
-    std::vector<float> _weights; 
-    float _bias;
+    size_t _inputs;
+    std::vector<float> _weights;
+    std::vector<float> _biases;   // po jednym na wyjście
 
 public:
     explicit NeuralNetwork(size_t inputCount = Senses::inputCount);
 
-    // oblicza decyzję o skręcie w zakresie -1, 1
-    float feedForward(const std::vector<float>& inputs) const;
+    // decyzje w zakresie [-1, 1]: [0] skręt, [1] prędkość
+    std::vector<float> feedForward(const std::vector<float>& inputs) const;
 
     //losowa zmiana wag dla nowego pokolenia
     void mutate(float mutationRate, float mutationStrength);
 
-    // kopiowanie wag z innego osobnika
+    // zapis wag
+    size_t inputCount() const { return _inputs; }
     const std::vector<float>& getWeights() const { return _weights; }
-    float getBias() const { return _bias; }
-    void setWeights(const std::vector<float>& w, float b) { _weights = w; _bias = b; }
+    const std::vector<float>& getBiases() const { return _biases; }
+    bool setParams(const std::vector<float>& weights, const std::vector<float>& biases);
 };

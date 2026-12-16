@@ -14,8 +14,9 @@
 constexpr size_t MAX_HERBIVORES = 400;
 constexpr size_t MAX_PREDATORS = 150;
 
-// rodzic oddaje dziecku tyle zapasu głodu; dziecko startuje tylko z tym
-constexpr float REPRODUCTION_COST = 3.f;
+// rozmnażanie przez podział: gdy zapas przekroczy próg, osobnik tworzy dziecko i oddaje mu część zapasu; dziecko startuje tylko z tym, co dostało
+constexpr float SPLIT_THRESHOLD = 10.f;
+constexpr float REPRODUCTION_COST = 4.f;
 
 // ile zapasu daje drapieżnikowi zjedzenie roślinożercy (jak dotąd)
 constexpr float PREY_VALUE = 3.f;
@@ -66,6 +67,7 @@ void World::update(float deltaTime){
     }
 
     handleCollisions();
+    reproduce();
 
     for (auto& newObj : _toAdd) {
         _obj.push_back(std::move(newObj));
@@ -80,6 +82,16 @@ void World::update(float deltaTime){
         }), _obj.end());
 
     repopulate();
+}
+
+void World::reproduce(){
+    for (auto& obj : _obj) {
+        if (!obj->isAlive()) continue;
+        char c = obj->getClass();
+        if ((c == 'H' || c == 'P') && obj->getHunger() > SPLIT_THRESHOLD) {
+            createNewObject(c, *obj);
+        }
+    }
 }
 
 void World::rebuildGrid(){
@@ -102,7 +114,6 @@ void World::countPopulation(){
 }
 
 void World::handleCollisions(){
-    // pozycje po ruchu - każda para sprawdzana tylko raz, tylko z sąsiednich komórek
     rebuildGrid();
     countPopulation();
 
@@ -128,9 +139,6 @@ void World::handleCollisions(){
             if(a->getClass() == b->getClass()){
                 a->collisionWithTheSameClass();
                 b->collisionWithTheSameClass();
-                if(a->getHunger() > 4.5f && b->getHunger() > 4.5f){
-                    createNewObject(a->getClass(), *a);
-                }
             }
 
             //Zderzenia się ze sobą drapieżnik i roślinożerca
@@ -257,7 +265,7 @@ void World::createNewObject(char type, WorldObject& parent){
     switch (type) {
         case 'H': {
             if (_herbivoreCount >= MAX_HERBIVORES) break;
-            auto child = std::make_unique<Herbivore>(position, parent.get_radius());
+            auto child = std::make_unique<Herbivore>(position, _angle(_gen));
             // dziecko dziedziczy mózg rodzica z drobną mutacją
             auto& p = static_cast<Herbivore&>(parent);
             NeuralNetwork brain = p.getBrain();
@@ -273,7 +281,7 @@ void World::createNewObject(char type, WorldObject& parent){
         }
         case 'P': {
             if (_predatorCount >= MAX_PREDATORS) break;
-            auto child = std::make_unique<Predator>(position, parent.get_radius());
+            auto child = std::make_unique<Predator>(position, _angle(_gen));
             auto& p = static_cast<Predator&>(parent);
             NeuralNetwork brain = p.getBrain();
             brain.mutate(_mutationRate, _mutationStrength);
@@ -292,17 +300,21 @@ void World::createNewObject(char type, WorldObject& parent){
 }
 
 // Format pliku (tekst):
-//   EvoCore-brains 2
+//   EvoCore-brains 3
 //   H <liczba>
-//   <fitness> <pokolenie> <bias> <liczba_wag> <w1> ... <wn>
-//   (wersja 1 nie miała pola <pokolenie>)
+//   <fitness> <pokolenie> <liczba_biasow> <b1> .. <bk> <liczba_wag> <w1> ... <wn>
 //   P <liczba>
 //   ...
+// Wagi: najpierw wszystkie dla wyjścia 0 (skręt), potem dla wyjścia 1 (prędkość).
+// Pliki w wersji 1-2 (mózg z jednym wyjściem) nie pasują i są pomijane.
 static void writeRecords(std::ostream& out, char cls, const std::vector<BrainRecord>& records){
     out << cls << ' ' << records.size() << '\n';
     for (const auto& r : records) {
+        const auto& b = r.brain.getBiases();
         const auto& w = r.brain.getWeights();
-        out << r.fitness << ' ' << r.generation << ' ' << r.brain.getBias() << ' ' << w.size();
+        out << r.fitness << ' ' << r.generation << ' ' << b.size();
+        for (float x : b) out << ' ' << x;
+        out << ' ' << w.size();
         for (float x : w) out << ' ' << x;
         out << '\n';
     }
@@ -329,7 +341,7 @@ bool World::saveBrains(const std::string& path) const {
         std::ofstream out(tmp);
         if (!out) return false;
         out.precision(9); // pełna precyzja float, wagi wracają bez zmian
-        out << "EvoCore-brains 2\n";
+        out << "EvoCore-brains 3\n";
         writeRecords(out, 'H', herb);
         writeRecords(out, 'P', pred);
         if (!out) return false;
@@ -337,21 +349,21 @@ bool World::saveBrains(const std::string& path) const {
     return std::rename(tmp.c_str(), path.c_str()) == 0;
 }
 
-static bool readRecords(std::istream& in, int version, char cls, std::vector<BrainRecord>& records){
+static bool readRecords(std::istream& in, char cls, std::vector<BrainRecord>& records){
     char c; size_t count;
     if (!(in >> c >> count) || c != cls) return false;
     records.clear();
     for (size_t i = 0; i < count; i++) {
-        float fitness, bias; size_t n; int generation = 0;
-        if (!(in >> fitness)) return false;
-        if (version >= 2 && !(in >> generation)) return false;
-        if (!(in >> bias >> n)) return false;
-        std::vector<float> w(n);
+        float fitness; int generation; size_t nb, nw;
+        if (!(in >> fitness >> generation >> nb)) return false;
+        std::vector<float> b(nb);
+        for (auto& x : b) if (!(in >> x)) return false;
+        if (!(in >> nw)) return false;
+        std::vector<float> w(nw);
         for (auto& x : w) if (!(in >> x)) return false;
-        // mózg z inną liczbą wejść (np. po zmianie zmysłów) nie pasuje - pomijamy
-        if (n != Senses::inputCount) continue;
+        // mózg o innych rozmiarach (np. po zmianie zmysłów) nie pasuje - pomijamy
         NeuralNetwork brain;
-        brain.setWeights(w, bias);
+        if (!brain.setParams(w, b)) continue;
         records.push_back({brain, fitness, generation});
     }
     return true;
@@ -362,10 +374,12 @@ bool World::loadBrains(const std::string& path){
     if (!in) return false;
 
     std::string header; int version;
-    if (!(in >> header >> version) || header != "EvoCore-brains" || version < 1 || version > 2) return false;
+    if (!(in >> header >> version) || header != "EvoCore-brains") return false;
+    // wersje 1-2 to stary mózg z jednym wyjściem - nie da się go użyć
+    if (version != 3) return false;
 
     std::vector<BrainRecord> herb, pred;
-    if (!readRecords(in, version, 'H', herb) || !readRecords(in, version, 'P', pred)) return false;
+    if (!readRecords(in, 'H', herb) || !readRecords(in, 'P', pred)) return false;
 
     _bestHerbivores = std::move(herb);
     _bestPredators = std::move(pred);
