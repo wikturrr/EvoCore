@@ -73,6 +73,20 @@ void Simulation::drawGui(){
         _world.setFoodCount(static_cast<size_t>(_foodCount));
     }
     ImGui::SliderFloat("Wartosc jedzenia", &_world.foodValue(), 0.5f, 15.f, "+%.1f");
+
+    // --- drapieżniki (trening etapami: najpierw same roślinożerce)
+    ImGui::SeparatorText("Drapiezniki");
+    bool predatorsOn = _world.predatorsEnabled();
+    if (ImGui::Checkbox("Drapiezniki wlaczone", &predatorsOn)) {
+        _world.setPredatorsEnabled(predatorsOn);
+    }
+    ImGui::TextDisabled("Wylacz na start, wlacz gdy roslinozercy naucza sie jesc");
+    int startPredators = static_cast<int>(_world.getStartPredators());
+    if (ImGui::SliderInt("Liczba drapieznikow", &startPredators, 0, 50)) {
+        _world.setStartPredators(static_cast<size_t>(startPredators));
+    }
+    ImGui::TextDisabled("Tyle powstaje przy wlaczeniu, resecie i po wymarciu");
+    ImGui::SliderFloat("Energia za ofiare", &_world.preyValue(), 0.5f, 15.f, "+%.1f");
     ImGui::SliderFloat("Szansa mutacji", &_world.mutationRate(), 0.f, 1.f, "%.2f");
     ImGui::SliderFloat("Sila mutacji", &_world.mutationStrength(), 0.f, 1.f, "%.2f");
 
@@ -128,11 +142,14 @@ void Simulation::run(){
     if (_world.loadBrains(BRAINS_FILE)) {
         _status = std::string("Wczytano mozgi z ") + BRAINS_FILE + " - nauka idzie dalej";
     } else {
-        _status = std::string("Nie wczytano ") + BRAINS_FILE + " - start z losowymi mozgami";
+        _status = std::string("Nie wczytano ") + BRAINS_FILE + " (brak pliku albo stary format) - start z losowymi mozgami";
     }
     std::cout << _status << "\n";
 
-    _world.spawnElements(30,8,static_cast<size_t>(_foodCount)); //herb, pred, food
+    // trening etapami: start bez drapieżników - włącza się je w panelu,
+    // gdy roślinożercy nauczą się jeść (rośnie pokolenie, ustają wymarcia)
+    _world.setPredatorsEnabled(false);
+    _world.spawnElements(30,4,static_cast<size_t>(_foodCount)); //herb, pred, food
     sf::Clock autosaveClock;
 
 

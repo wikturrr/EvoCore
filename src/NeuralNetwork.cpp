@@ -11,6 +11,9 @@ NeuralNetwork::NeuralNetwork(size_t inputCount) : _inputs(inputCount) {
     for (auto& w : _weights) w = dist(gen);
     _biases.resize(outputCount);
     for (auto& b : _biases) b = dist(gen);
+    // nowy, losowy mózg ma skłonność do ruchu (bias prędkości 0..2 zamiast -1..1):
+    // stojące w miejscu losowe mózgi głodowały, zanim ewolucja zdążyła coś znaleźć
+    _biases[1] += 1.0f;
 }
 
 std::vector<float> NeuralNetwork::feedForward(const std::vector<float>& inputs) const {

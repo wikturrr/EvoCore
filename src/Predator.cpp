@@ -11,6 +11,7 @@ Predator::Predator(tp::Vector2D position, float angle) : WorldObject(position, a
 
 void Predator::update(float deltaTime, const World& world){
     _lifetime += deltaTime;
+    if (_digestTimer > 0.f) _digestTimer -= deltaTime;
     if (_reversingTimer > 0.0f) {
         _speed = -_maxSpeed * 0.5f;
         _reversingTimer -= deltaTime;
@@ -64,7 +65,11 @@ void Predator::collisionWithTheSameClass(){
     _reversingTimer = 0.3;
 }
 
+// ile sekund drapieżnik trawi po zjedzeniu ofiary (ogranicza tempo polowania)
+constexpr float DIGEST_TIME = 6.f;
+
 void Predator::consume(float energy){
+    _digestTimer = DIGEST_TIME;
     colision = true;
     _reversingTimer = 0.3;
     _starvation += energy;

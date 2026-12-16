@@ -50,6 +50,10 @@ private:
     float _mutationStrength = 0.2f;
     // ile zapasu daje roślinożercy jedno jedzenie
     float _foodValue = 5.f;
+    // ile zapasu daje drapieżnikowi zjedzenie roślinożercy
+    float _preyValue = 6.f;
+    // trening etapami: drapieżniki można wyłączyć, aż roślinożercy się czegoś nauczą
+    bool _predatorsEnabled = true;
 
     float _simTime = 0.f;
     size_t _extinctionsHerbivore = 0;
@@ -74,7 +78,8 @@ private:
     void countPopulation();
     void recordDeadBrains();
     void repopulate();
-    void spawnFromBest(char type, size_t count);
+    // freshFraction: jaka część dostaje zupełnie nowy, losowy mózg zamiast z listy najlepszych
+    void spawnFromBest(char type, size_t count, float freshFraction = 0.f);
 
     int cellX(float x) const { return std::clamp(static_cast<int>(x / _cellSize), 0, _cols - 1); }
     int cellY(float y) const { return std::clamp(static_cast<int>(y / _cellSize), 0, _rows - 1); }
@@ -101,7 +106,7 @@ public:
     void createNewObject(char type, WorldObject& parent);
     const std::vector<std::unique_ptr<WorldObject>>& getObjects() const { return _obj; }
 
-    // zapis/odczyt najlepszych mózgów
+    // zapis/odczyt najlepszych mózgów (progres nauki); zwracają false przy błędzie
     bool saveBrains(const std::string& path) const;
     bool loadBrains(const std::string& path);
 
@@ -113,9 +118,18 @@ public:
     float& mutationRate() { return _mutationRate; }
     float& mutationStrength() { return _mutationStrength; }
     float& foodValue() { return _foodValue; }
+    float& preyValue() { return _preyValue; }
+
+    // ile drapieżników powstaje przy starcie, resecie, włączeniu i odtworzeniu po wymarciu
+    size_t getStartPredators() const { return _startPredators; }
+    void setStartPredators(size_t count) { _startPredators = count; }
+    bool predatorsEnabled() const { return _predatorsEnabled; }
+    void setPredatorsEnabled(bool enabled);
 
     WorldStats getStats() const;
 
+    // kandydaci w pobliżu punktu (x, y): obiekty z komórek w promieniu r
+    // (odległość trzeba jeszcze sprawdzić samemu)
     template<class F>
     void forEachNear(float x, float y, float r, F&& fn) const {
         forEachIndexNear(x, y, r, [&](size_t idx){ fn(*_obj[idx]); });

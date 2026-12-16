@@ -13,7 +13,8 @@ class Predator : public WorldObject{
 private:
     float _sight;
     float _speed = 0;          // aktualna prędkość (decyduje mózg)
-    float _maxSpeed = 200.;
+    float _maxSpeed = 150.;   // wolniejszy od roślinożercy (200) - uciekająca ofiara ma szansę
+    float _digestTimer = 0.f; // po zjedzeniu przez chwilę nie może jeść (trawi)
     float _reversingTimer = 0.;
     float _starvation = 9.f;
     bool colision = false;
@@ -46,6 +47,7 @@ public:
     Senses sense(const World& world);
     float getLifetime() const { return _lifetime; }
     float getSpeed() const { return _speed; }
+    bool canEat() const { return _digestTimer <= 0.f; }
     int getGeneration() const { return _generation; }
     void setGeneration(int g) { _generation = g; }
     void setHunger(float h) { _starvation = h; }

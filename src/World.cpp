@@ -19,8 +19,12 @@ constexpr size_t MAX_PREDATORS = 150;
 constexpr float SPLIT_THRESHOLD = 10.f;
 constexpr float REPRODUCTION_COST = 4.f;
 
-// ile zapasu daje drapieżnikowi zjedzenie roślinożercy (jak dotąd)
-constexpr float PREY_VALUE = 3.f;
+// przy odtwarzaniu wymarłej klasy taka część osobników dostaje zupełnie nowy, losowy mózg
+// (reszta z listy najlepszych) - świeże pomysły, gdy lista najlepszych utknęła
+constexpr float FRESH_BRAINS_FRACTION = 0.3f;
+// przy każdym wymarciu oceny na liście najlepszych maleją o tyle - stare rekordy
+// nie blokują listy w nieskończoność i nowe mózgi mają szansę na nią wejść
+constexpr float BEST_FITNESS_DECAY = 0.8f;
 
 // ile najlepszych mózgów każdej klasy pamiętamy
 constexpr size_t BEST_BRAINS_KEPT = 10;
@@ -146,12 +150,15 @@ void World::handleCollisions(){
 
             //Zderzenia się ze sobą drapieżnik i roślinożerca
             if((a->getClass() == 'P' && b->getClass() == 'H') || (a->getClass() == 'H' && b->getClass() == 'P')){
+                // drapieżnik w trakcie trawienia nie poluje
+                const auto& predator = static_cast<const Predator&>(a->getClass() == 'P' ? *a : *b);
+                if (!predator.canEat()) return;
                 if(a->getClass() == 'H'){
                     a->kill();
-                    b->consume(PREY_VALUE);
+                    b->consume(_preyValue);
                 }else{
                     b->kill();
-                    a->consume(PREY_VALUE);
+                    a->consume(_preyValue);
                 }
             }
 
@@ -194,25 +201,29 @@ void World::repopulate(){
     countPopulation();
     if (_herbivoreCount == 0 && _startHerbivores > 0) {
         _extinctionsHerbivore++;
-        spawnFromBest('H', _startHerbivores);
+        for (auto& r : _bestHerbivores) r.fitness *= BEST_FITNESS_DECAY;
+        spawnFromBest('H', _startHerbivores, FRESH_BRAINS_FRACTION);
     }
-    if (_predatorCount == 0 && _startPredators > 0) {
+    if (_predatorsEnabled && _predatorCount == 0 && _startPredators > 0) {
         _extinctionsPredator++;
-        spawnFromBest('P', _startPredators);
+        for (auto& r : _bestPredators) r.fitness *= BEST_FITNESS_DECAY;
+        spawnFromBest('P', _startPredators, FRESH_BRAINS_FRACTION);
     }
 }
 
-void World::spawnFromBest(char type, size_t count){
+void World::spawnFromBest(char type, size_t count, float freshFraction){
     const auto& best = (type == 'H') ? _bestHerbivores : _bestPredators;
+    std::uniform_real_distribution<float> chance(0.f, 1.f);
 
     for (size_t i = 0; i < count; i++) {
         tp::Vector2D pos(_distX(_gen), _distY(_gen));
         float a = _angle(_gen);
 
-        // mózg jednego z najlepszych z mutacją; gdy brak zapisanych - losowy
+        // mózg jednego z najlepszych z mutacją; gdy brak zapisanych
+        // (albo wylosowano "świeży") - zupełnie nowy, losowy
         NeuralNetwork brain;
         int generation = 0;
-        if (!best.empty()) {
+        if (!best.empty() && chance(_gen) >= freshFraction) {
             std::uniform_int_distribution<size_t> pick(0, best.size() - 1);
             const BrainRecord& parent = best[pick(_gen)];
             brain = parent.brain;
@@ -251,7 +262,7 @@ void World::spawnElements(size_t herb_num, size_t pred_num, size_t food_num){
 
     // z wczytanych najlepszych mózgów, a gdy ich brak - losowe
     spawnFromBest('H', herb_num);
-    spawnFromBest('P', pred_num);
+    if (_predatorsEnabled) spawnFromBest('P', pred_num);
 
     for(size_t i = 0; i<food_num; i++){
         float x = _distX(_gen);
@@ -302,8 +313,6 @@ void World::createNewObject(char type, WorldObject& parent){
     }
 }
 
-// ---------------------------------------------------------------------------------------
-
 // Format pliku (tekst):
 //   EvoCore-brains 3
 //   H <liczba>
@@ -315,8 +324,6 @@ void World::createNewObject(char type, WorldObject& parent){
 // własny zapas, własna prędkość.
 // Pliki w wersji 1-2 (mózg z jednym wyjściem) i mózgi o innej liczbie wag
 // (np. 12 - sprzed zmysłów zapasu i prędkości) nie pasują i są pomijane.
-// ---------------------------------------------------------------------------------------
-
 static void writeRecords(std::ostream& out, char cls, const std::vector<BrainRecord>& records){
     out << cls << ' ' << records.size() << '\n';
     for (const auto& r : records) {
@@ -451,4 +458,17 @@ WorldStats World::getStats() const {
     st.extinctionsPredator = _extinctionsPredator;
     st.simTime = _simTime;
     return st;
+}
+
+void World::setPredatorsEnabled(bool enabled){
+    if (enabled == _predatorsEnabled) return;
+    _predatorsEnabled = enabled;
+    if (!enabled) {
+        // wyłączenie: drapieżniki znikają (ich mózgi trafiają na listę najlepszych przy sprzątaniu)
+        for (auto& obj : _obj)
+            if (obj->getClass() == 'P') obj->kill();
+    } else {
+        // włączenie: nowe drapieżniki z listy najlepszych (gdy pusta - losowe)
+        spawnFromBest('P', _startPredators);
+    }
 }
