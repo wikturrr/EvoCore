@@ -6,6 +6,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Bez podanego typu budowania kompilator nie optymalizuje (-O0) i symulacja
+# chodzi kilka razy wolniej - domyślnie budujemy więc wersję Release
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Typ budowania" FORCE)
+endif()
+
 include(FetchContent)
 
 FetchContent_Declare(
